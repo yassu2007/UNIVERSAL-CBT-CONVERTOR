@@ -1,0 +1,1843 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Universal Question Paper to CBT Converter — Developed by Yaswanth Kumar</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+  <style>
+    * { box-sizing: border-box; }
+    body, html {
+      margin: 0; padding: 0; height: 100%;
+      font-family: "Segoe UI", Arial, Helvetica, sans-serif;
+      background-color: #f4f6f9; color: #111827;
+    }
+    .no-select { user-select: none; }
+    ::-webkit-scrollbar { width: 9px; height: 9px; }
+    ::-webkit-scrollbar-track { background: #eef1f5; border-left: 1px solid #d1d5db; }
+    ::-webkit-scrollbar-thumb { background: #8c96a4; border-radius: 3px; }
+    ::-webkit-scrollbar-thumb:hover { background: #5c6675; }
+
+    /* Official TCS iON Question Palette Symbols */
+    .palette-btn {
+      width: 38px; height: 34px; display: inline-flex;
+      align-items: center; justify-content: center;
+      font-weight: 700; font-size: 13px; cursor: pointer; position: relative;
+    }
+    .palette-btn:hover { filter: brightness(0.95); }
+    .palette-btn.active-q { outline: 2px solid #000; outline-offset: 1px; }
+
+    .status-not-visited {
+      background: linear-gradient(to bottom, #f9f9f9 0%, #dcdcdc 100%);
+      border: 1px solid #999999; border-radius: 4px; color: #000000;
+    }
+    .status-not-answered {
+      background: linear-gradient(to bottom, #f05a28 0%, #d4380d 100%);
+      color: #ffffff;
+      clip-path: polygon(0% 0%, 100% 0%, 100% 72%, 50% 100%, 0% 72%);
+    }
+    .status-answered {
+      background: linear-gradient(to bottom, #76c043 0%, #389e0d 100%);
+      color: #ffffff;
+      clip-path: polygon(50% 0%, 100% 28%, 100% 100%, 0% 100%, 0% 28%);
+    }
+    .status-marked {
+      background: radial-gradient(circle at 35% 35%, #8c6bb1, #54278f);
+      color: #ffffff; border-radius: 50%;
+    }
+    .status-answered-marked {
+      background: radial-gradient(circle at 35% 35%, #8c6bb1, #54278f);
+      color: #ffffff; border-radius: 50%;
+    }
+    .status-answered-marked::after {
+      content: ""; position: absolute; bottom: 1px; right: 1px;
+      width: 11px; height: 11px; background-color: #52c41a;
+      border: 1.5px solid #ffffff; border-radius: 3px;
+    }
+    .legend-icon {
+      width: 28px; height: 26px; display: inline-flex;
+      align-items: center; justify-content: center;
+      font-size: 11px; font-weight: 700; flex-shrink: 0;
+    }
+
+    /* Candidate Roll Watermark */
+    .question-watermark {
+      background-image: url("data:image/svg+xml,%3Csvg width='280' height='180' xmlns='http://www.w3.org/2000/svg'%3E%3Ctext x='20' y='110' fill='%23000000' fill-opacity='0.04' font-family='Arial' font-size='20' font-weight='bold' transform='rotate(-30 110 90)'%3EDE027CBT01%3C/text%3E%3C/svg%3E");
+      background-repeat: repeat;
+    }
+
+    /* NAT Numeric Keypad */
+    .nat-key {
+      background: linear-gradient(to bottom, #ffffff 0%, #e6e6e6 100%);
+      border: 1px solid #8c8c8c; border-radius: 3px;
+      font-family: Arial, sans-serif; font-weight: 700; font-size: 14px;
+      color: #000; cursor: pointer; box-shadow: 0 1px 1px rgba(0,0,0,0.12);
+    }
+    .nat-key:hover { background: linear-gradient(to bottom, #f0f7ff 0%, #d6e4ff 100%); border-color: #2b6cb0; }
+    .nat-key:active { background: #d9d9d9; transform: translateY(1px); }
+
+    /* Scientific Calculator */
+    #sci-calc-modal { box-shadow: 0 10px 28px rgba(0,0,0,0.35); border: 2px solid #0b2545; }
+    .calc-btn {
+      background: linear-gradient(to bottom, #f9f9f9, #e3e3e3);
+      border: 1px solid #999; border-radius: 3px;
+      font-size: 12px; font-weight: 600; padding: 5px 2px; cursor: pointer; text-align: center;
+    }
+    .calc-btn:hover { background: #dce8fc; }
+    .calc-btn.op { background: linear-gradient(to bottom, #e6f4ff, #bae0ff); }
+    .calc-btn.eq { background: linear-gradient(to bottom, #389e0d, #237804); color: #fff; border-color: #135200; }
+    .calc-btn.clr { background: linear-gradient(to bottom, #f5222d, #cf1322); color: #fff; border-color: #820014; }
+
+    /* Cropped Original PDF Figure Frame */
+    .pdf-figure-frame {
+      display: inline-block; border: 1px solid #cbd5e1; background: #ffffff;
+      padding: 6px; border-radius: 3px; max-width: 100%;
+    }
+    .pdf-figure-frame img {
+      max-width: 100%; max-height: 440px; display: block; object-fit: contain;
+    }
+
+    /* Interactive Crop Selection Box */
+    #crop-overlay-box {
+      position: absolute;
+      border: 2px dashed #dc2626;
+      background: rgba(220, 38, 38, 0.14);
+      pointer-events: none;
+    }
+
+    @media print {
+      body, html { height: auto !important; overflow: visible !important; background: #fff !important; }
+      #top-header, #screen-converter, #screen-login, #screen-instructions, #screen-paper-instructions, #screen-exam, .no-print {
+        display: none !important;
+      }
+      #screen-response-sheet {
+        display: block !important;
+        overflow: visible !important;
+        padding: 0 !important;
+        background: #fff !important;
+      }
+      .response-card { break-inside: avoid; border: 1px solid #999 !important; }
+    }
+  </style>
+</head>
+<body class="flex flex-col h-screen overflow-hidden">
+
+  <!-- ========================================================= -->
+  <!-- TOP INSTITUTIONAL HEADER                                  -->
+  <!-- ========================================================= -->
+  <header id="top-header" class="w-full bg-[#0b2545] text-white border-b-4 border-[#c59b27] flex-shrink-0">
+    <div class="max-w-7xl mx-auto px-4 py-2 flex flex-wrap items-center justify-between gap-2">
+      <div class="flex items-center gap-3">
+        <div class="w-10 h-10 rounded-full bg-white text-[#0b2545] font-extrabold text-xs flex flex-col items-center justify-center border-2 border-[#c59b27] leading-none flex-shrink-0">
+          <span>PDF</span>
+          <span class="text-[9px] text-[#8b1d1d]">CBT</span>
+        </div>
+        <div class="leading-tight">
+          <h1 class="font-bold text-sm sm:text-lg tracking-wide uppercase text-white">
+            QUESTION PAPER TO CBT CONVERTER &amp; MOCK EXAM ENGINE
+          </h1>
+          <p class="text-[11px] text-amber-300 font-medium">
+            Upload Any Previous Year Paper (PDF / Images) &bull; Auto-Extract Questions &amp; Cropped Diagrams &bull; Generate Official Response Sheet
+          </p>
+        </div>
+      </div>
+
+      <div class="text-right text-xs leading-snug">
+        <div class="bg-[#13315c] border border-[#3b608c] px-3 py-1 rounded">
+          <span class="text-gray-300">System Architect:</span>
+          <strong class="text-amber-300 tracking-wide">Developed by Yaswanth Kumar</strong>
+        </div>
+        <div class="text-[11px] text-gray-300 mt-0.5">
+          Examinee: <strong class="text-white">Deva</strong> &bull; ID: <span class="font-mono text-amber-200">DE027CBT01</span>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <!-- ========================================================= -->
+  <!-- SCREEN 0: UPLOAD & CBT CONVERTER WORKBENCH                -->
+  <!-- ========================================================= -->
+  <section id="screen-converter" class="flex-1 overflow-y-auto bg-[#f4f6f9] p-4">
+    <div class="max-w-7xl mx-auto space-y-4">
+
+      <!-- Step 1: File Upload & Exam Configuration Bar -->
+      <div class="bg-white border border-gray-300 shadow-xs p-4">
+        <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-4 border-b border-gray-200 pb-3">
+          <div>
+            <span class="px-2 py-0.5 bg-[#0b2545] text-white text-[11px] font-bold uppercase rounded-xs">Step 1 &bull; Upload Question Paper</span>
+            <h2 class="text-base font-bold text-gray-900 mt-1">Convert Any PDF or Scanned Question Paper into a Live CBT Mock Test</h2>
+            <p class="text-xs text-gray-600">
+              Supports GATE, ESE, ISRO, BARC, JEE, SSC, or custom university PDFs. Automatically detects questions, options, NAT/MSQ types, and embeds cropped original diagrams from the PDF.
+            </p>
+          </div>
+
+          <div class="flex flex-wrap items-center gap-2">
+            <input id="qp-file-input" type="file" accept=".pdf,image/*" multiple class="hidden" onchange="handlePaperFileUpload(this.files)" />
+            <button type="button" onclick="document.getElementById('qp-file-input').click()" class="px-4 py-2.5 bg-[#0b2545] hover:bg-[#13315c] text-white font-bold text-xs rounded-xs border border-[#0b2545] cursor-pointer">
+              + Upload Question Paper (PDF / Images)
+            </button>
+            <button id="btn-launch-cbt" type="button" disabled onclick="launchConvertedCBT()" class="px-5 py-2.5 bg-gray-300 text-gray-500 font-bold text-xs rounded-xs cursor-not-allowed">
+              Start CBT Exam &rarr;
+            </button>
+          </div>
+        </div>
+
+        <!-- Exam Settings Row -->
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3 pt-3 text-xs">
+          <div>
+            <label class="block font-bold text-gray-700 mb-1">Exam / Paper Title</label>
+            <input id="cfg-paper-title" type="text" value="Custom Practice Question Paper" class="w-full border border-gray-300 px-2.5 py-1.5 rounded-xs bg-white" />
+          </div>
+          <div>
+            <label class="block font-bold text-gray-700 mb-1">Candidate Name</label>
+            <input id="cfg-candidate-name" type="text" value="Deva" class="w-full border border-gray-300 px-2.5 py-1.5 rounded-xs bg-white" />
+          </div>
+          <div>
+            <label class="block font-bold text-gray-700 mb-1">Duration (Minutes)</label>
+            <input id="cfg-duration" type="number" min="5" max="300" value="180" class="w-full border border-gray-300 px-2.5 py-1.5 rounded-xs bg-white" />
+          </div>
+          <div>
+            <label class="block font-bold text-gray-700 mb-1">GA Section Questions (First N)</label>
+            <input id="cfg-ga-count" type="number" min="0" max="30" value="10" onchange="reapplySectionSplit()" class="w-full border border-gray-300 px-2.5 py-1.5 rounded-xs bg-white" />
+          </div>
+          <div>
+            <label class="block font-bold text-gray-700 mb-1">Conversion Status</label>
+            <div id="converter-status" class="px-2.5 py-1.5 bg-gray-100 border border-gray-300 rounded-xs text-gray-700 font-semibold truncate">
+              Waiting for PDF upload...
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Step 2: Two-Column Workbench (Left: Parsed Questions Editor | Right: PDF Page Diagram Cropper) -->
+      <div id="workbench-area" class="hidden grid grid-cols-1 lg:grid-cols-12 gap-4">
+
+        <!-- LEFT 7 COLS: Extracted Questions List & Quick Editor -->
+        <div class="lg:col-span-7 bg-white border border-gray-300 shadow-xs flex flex-col max-h-[72vh]">
+          <div class="bg-[#e9eef5] border-b border-gray-300 px-3 py-2 flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <span class="font-bold text-xs text-[#0b2545]">Step 2 &bull; Extracted CBT Questions (<span id="parsed-q-count">0</span>)</span>
+              <span class="text-[11px] text-gray-600 ml-2">Click any question to verify text, type (MCQ/MSQ/NAT), or crop its diagram</span>
+            </div>
+            <button type="button" onclick="addBlankQuestion()" class="px-2.5 py-1 bg-[#0b2545] text-white text-[11px] font-bold rounded-xs cursor-pointer">
+              + Add Question
+            </button>
+          </div>
+
+          <div id="extracted-q-list" class="flex-1 overflow-y-auto divide-y divide-gray-200 p-3 space-y-3"></div>
+        </div>
+
+        <!-- RIGHT 5 COLS: Interactive PDF Page Viewer & Diagram Cropper -->
+        <div class="lg:col-span-5 bg-white border border-gray-300 shadow-xs flex flex-col max-h-[72vh]">
+          <div class="bg-[#e9eef5] border-b border-gray-300 px-3 py-2 flex flex-wrap items-center justify-between gap-2">
+            <span class="font-bold text-xs text-[#0b2545]">Original PDF Page &amp; Diagram Cropper</span>
+            <div class="flex items-center gap-1.5 text-xs">
+              <button type="button" onclick="changePreviewPage(-1)" class="px-2 py-0.5 bg-white border border-gray-300 rounded-xs font-bold cursor-pointer">&lt;</button>
+              <span class="font-mono text-[11px]">Page <span id="preview-page-num">1</span> / <span id="preview-page-total">1</span></span>
+              <button type="button" onclick="changePreviewPage(1)" class="px-2 py-0.5 bg-white border border-gray-300 rounded-xs font-bold cursor-pointer">&gt;</button>
+            </div>
+          </div>
+
+          <div class="bg-amber-50 border-b border-amber-200 px-3 py-1.5 text-[11px] text-amber-900 flex flex-wrap items-center justify-between gap-2">
+            <span>Drag mouse on page below to crop a diagram for <strong>Q.<span id="crop-target-q-label">1</span></strong></span>
+            <button type="button" onclick="clearCurrentQuestionCrop()" class="text-red-700 underline font-bold cursor-pointer">Remove Diagram</button>
+          </div>
+
+          <div class="flex-1 overflow-auto p-2 bg-gray-200 flex justify-center items-start">
+            <div id="pdf-canvas-wrapper" class="relative inline-block bg-white shadow cursor-crosshair">
+              <canvas id="pdf-preview-canvas"></canvas>
+              <div id="crop-overlay-box" class="hidden"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Empty State Dropzone -->
+      <div id="empty-dropzone" onclick="document.getElementById('qp-file-input').click()" class="bg-white border-2 border-dashed border-gray-400 hover:border-[#0b2545] rounded-xs p-12 text-center cursor-pointer transition">
+        <div class="text-lg font-bold text-[#0b2545]">Click Here or Drop Any Question Paper PDF / Image File</div>
+        <p class="text-xs text-gray-600 mt-1 max-w-xl mx-auto">
+          The converter parses every question and option, automatically crops embedded figures from the PDF pages, and prepares a full 180-minute TCS iON CBT test with a complete Response Sheet at submission.
+        </p>
+      </div>
+    </div>
+  </section>
+
+  <!-- ========================================================= -->
+  <!-- SCREEN 1: TCS iON CANDIDATE LOGIN SCREEN                  -->
+  <!-- ========================================================= -->
+  <section id="screen-login" class="hidden flex-1 flex flex-col justify-between bg-white overflow-y-auto no-select">
+    <div class="w-full bg-[#5c5c5c] text-white border-b border-gray-400 flex flex-col sm:flex-row justify-between items-stretch">
+      <div class="px-5 py-3 flex flex-col justify-center">
+        <div class="text-sm font-normal text-gray-100">System Name :</div>
+        <div class="text-3xl sm:text-4xl font-normal text-[#ffff00] tracking-wide leading-tight my-0.5">C001</div>
+        <div class="text-xs sm:text-sm text-gray-100 mt-1">
+          Kindly contact the invigilator if there are any discrepancies in the Name and Photograph displayed on the screen or if the photograph is not yours
+        </div>
+      </div>
+
+      <div class="flex items-stretch justify-end">
+        <div class="px-5 py-3 text-right flex flex-col justify-center">
+          <div class="text-sm text-gray-100">Candidate Name :</div>
+          <div id="login-cand-name" class="text-2xl sm:text-3xl font-normal text-[#ffff00] leading-tight my-0.5">Deva</div>
+          <div class="text-xs sm:text-sm text-gray-100 mt-0.5">
+            Subject : <span id="login-subject-label" class="text-[#ffff00]">Custom Practice Paper</span>
+          </div>
+        </div>
+        <div class="w-28 sm:w-32 bg-[#f5f5f5] border-l border-gray-400 flex items-center justify-center p-2">
+          <div class="w-20 h-20 border border-gray-400 bg-white flex flex-col items-center justify-center text-[#0b2545]">
+            <div id="login-avatar-initial" class="w-9 h-9 rounded-full bg-[#0b2545] text-white font-bold text-base flex items-center justify-center">D</div>
+            <span id="login-avatar-tag" class="text-[10px] font-bold mt-1 uppercase">DEVA</span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="flex-1 flex items-center justify-center p-4">
+      <div class="w-full max-w-[410px] border border-[#cccccc] rounded bg-[#f5f5f5] shadow-sm overflow-hidden">
+        <div class="bg-[#dddddd] px-4 py-2.5 border-b border-[#cccccc] font-bold text-[#333333] text-sm flex justify-between items-center">
+          <span>Candidate Login</span>
+          <button type="button" onclick="backToConverter()" class="text-xs text-[#0b2545] underline font-semibold cursor-pointer">&larr; Back to Converter</button>
+        </div>
+        <div class="p-6 space-y-4">
+          <div class="flex items-stretch">
+            <div class="w-10 bg-[#e6e6e6] border border-r-0 border-[#cccccc] flex items-center justify-center rounded-l text-xs font-bold text-gray-700">ID</div>
+            <input type="text" value="DE027CBT01" readonly class="flex-1 border border-[#cccccc] px-3 py-2 text-sm text-gray-700 bg-[#f9f9f9]" />
+          </div>
+          <div class="flex items-stretch">
+            <div class="w-10 bg-[#e6e6e6] border border-r-0 border-[#cccccc] flex items-center justify-center rounded-l text-xs font-bold text-gray-700">PW</div>
+            <input type="password" value="12345" readonly class="flex-1 border border-[#cccccc] px-3 py-2 text-sm text-gray-700 bg-[#f9f9f9]" />
+          </div>
+          <div class="pt-2">
+            <button type="button" onclick="goToScreen('screen-instructions')" class="w-full py-2.5 bg-[#2998e2] hover:bg-[#1e83c7] text-white font-bold text-sm rounded border border-[#1a6fa8] shadow-sm cursor-pointer">
+              Sign In
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <footer class="w-full bg-[#4a607a] text-white text-center text-xs py-1 flex-shrink-0">
+      Question Paper to CBT Converter &bull; Developed by Yaswanth Kumar &bull; Version 17.07.00
+    </footer>
+  </section>
+
+  <!-- ========================================================= -->
+  <!-- SCREEN 2: GENERAL INSTRUCTIONS                            -->
+  <!-- ========================================================= -->
+  <section id="screen-instructions" class="hidden flex-1 flex flex-col overflow-hidden bg-white no-select">
+    <div class="flex-1 flex overflow-hidden">
+      <div class="flex-1 flex flex-col border-r-2 border-black overflow-hidden">
+        <div class="bg-[#bce8f1] px-4 py-2 text-[#333333] font-bold text-lg border-b border-[#a6d8e3] flex-shrink-0">
+          Instructions
+        </div>
+        <div class="flex-1 overflow-y-auto p-6 text-[13.5px] leading-relaxed text-black">
+          <h2 class="text-center font-bold text-base mb-4">General Instructions</h2>
+          <p class="font-bold mb-3">Please read the following carefully.</p>
+          <ol class="list-decimal pl-5 space-y-2.5">
+            <li>Total duration of this converted CBT examination is <strong id="inst-duration">180</strong> minutes.</li>
+            <li>When the timer reaches zero, the examination will end automatically and generate your complete Response Sheet.</li>
+            <li>
+              The Question Palette on the right shows the status of each question:
+              <table class="border-collapse border border-black mt-2 mb-3 text-xs sm:text-sm">
+                <tr>
+                  <td class="border border-black p-2 text-center w-14"><span class="legend-icon status-not-visited">1</span></td>
+                  <td class="border border-black px-3 py-1.5">You have NOT visited the question yet.</td>
+                </tr>
+                <tr>
+                  <td class="border border-black p-2 text-center"><span class="legend-icon status-not-answered">2</span></td>
+                  <td class="border border-black px-3 py-1.5">You have NOT answered the question.</td>
+                </tr>
+                <tr>
+                  <td class="border border-black p-2 text-center"><span class="legend-icon status-answered">3</span></td>
+                  <td class="border border-black px-3 py-1.5">You have answered the question. <strong>This will be evaluated.</strong></td>
+                </tr>
+                <tr>
+                  <td class="border border-black p-2 text-center"><span class="legend-icon status-marked">4</span></td>
+                  <td class="border border-black px-3 py-1.5">You have NOT answered the question but marked it for review.</td>
+                </tr>
+                <tr>
+                  <td class="border border-black p-2 text-center"><span class="legend-icon status-answered-marked">5</span></td>
+                  <td class="border border-black px-3 py-1.5">You have answered the question and marked it for review. <strong>This will also be evaluated.</strong></td>
+                </tr>
+              </table>
+            </li>
+            <li>Click <strong>Save &amp; Next</strong> to save your response and move to the next question.</li>
+            <li>After submitting, you will receive a complete <strong>Question Paper &amp; Selected Response Sheet</strong> showing all questions, cropped diagrams, and your chosen options.</li>
+          </ol>
+        </div>
+        <div class="border-t border-gray-300 px-6 py-3 bg-white flex justify-between flex-shrink-0">
+          <button type="button" onclick="backToConverter()" class="px-5 py-2 border border-gray-400 bg-white hover:bg-gray-100 text-black font-bold text-sm rounded shadow-sm cursor-pointer">
+            &larr; Converter
+          </button>
+          <button type="button" onclick="goToScreen('screen-paper-instructions')" class="px-6 py-2 border border-gray-400 bg-white hover:bg-gray-100 text-black font-bold text-sm rounded shadow-sm cursor-pointer">
+            Next &gt;
+          </button>
+        </div>
+      </div>
+
+      <div class="hidden md:flex w-64 flex-col bg-white flex-shrink-0">
+        <div class="h-10 bg-[#d5d8dc] border-b border-gray-300"></div>
+        <div class="flex flex-col items-center pt-6 px-4">
+          <div class="w-24 h-24 border border-gray-400 bg-gray-50 flex flex-col items-center justify-center text-[#0b2545]">
+            <div class="w-11 h-11 rounded-full bg-[#0b2545] text-white font-bold text-lg flex items-center justify-center">D</div>
+            <span class="text-xs font-bold mt-1">CANDIDATE</span>
+          </div>
+          <div id="inst-cand-name" class="mt-3 font-bold text-[#0b2545] text-base text-center">Deva</div>
+        </div>
+      </div>
+    </div>
+    <footer class="w-full bg-[#4a607a] text-white text-center text-xs py-1 flex-shrink-0">
+      Question Paper to CBT Converter &bull; Developed by Yaswanth Kumar
+    </footer>
+  </section>
+
+  <!-- ========================================================= -->
+  <!-- SCREEN 3: PAPER-SPECIFIC INSTRUCTIONS                     -->
+  <!-- ========================================================= -->
+  <section id="screen-paper-instructions" class="hidden flex-1 flex flex-col overflow-hidden bg-white no-select">
+    <div class="flex-1 flex overflow-hidden">
+      <div class="flex-1 flex flex-col border-r-2 border-black overflow-hidden">
+        <div class="bg-[#bce8f1] px-4 py-2 text-[#333333] font-bold text-lg border-b border-[#a6d8e3] flex-shrink-0">
+          Other Important Instructions
+        </div>
+        <div class="flex-1 overflow-y-auto p-6 text-sm text-black">
+          <h2 class="text-center font-bold text-base mb-4">Paper-specific instructions</h2>
+          <p id="paper-spec-summary" class="mb-4 max-w-2xl leading-relaxed"></p>
+        </div>
+        <div class="border-t border-gray-300 px-6 py-3 bg-white flex-shrink-0">
+          <label class="flex items-start gap-2.5 text-xs text-black cursor-pointer mb-4">
+            <input id="agree-checkbox" type="checkbox" onchange="toggleBeginButton()" class="mt-0.5 w-4 h-4 accent-[#0078d7]" />
+            <span>
+              I have read and understood the instructions. All computer hardware allotted to me are in proper working condition. I am ready to begin the converted CBT examination.
+            </span>
+          </label>
+          <div class="flex items-center justify-between">
+            <button type="button" onclick="goToScreen('screen-instructions')" class="px-5 py-2 border border-gray-400 bg-white hover:bg-gray-100 text-black font-bold text-sm rounded shadow-sm cursor-pointer">
+              &lt; Previous
+            </button>
+            <button id="btn-begin-exam" type="button" disabled onclick="startExam()" class="px-7 py-2.5 bg-[#7fb8e0] text-white font-bold text-sm rounded shadow-sm cursor-not-allowed transition">
+              I am ready to begin
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <div class="hidden md:flex w-64 flex-col bg-white flex-shrink-0">
+        <div class="h-10 bg-[#d5d8dc] border-b border-gray-300"></div>
+        <div class="flex flex-col items-center pt-6 px-4">
+          <div class="w-24 h-24 border border-gray-400 bg-gray-50 flex flex-col items-center justify-center text-[#0b2545]">
+            <div class="w-11 h-11 rounded-full bg-[#0b2545] text-white font-bold text-lg flex items-center justify-center">D</div>
+            <span class="text-xs font-bold mt-1">CANDIDATE</span>
+          </div>
+          <div id="paper-inst-cand-name" class="mt-3 font-bold text-[#0b2545] text-base text-center">Deva</div>
+        </div>
+      </div>
+    </div>
+    <footer class="w-full bg-[#4a607a] text-white text-center text-xs py-1 flex-shrink-0">
+      Question Paper to CBT Converter &bull; Developed by Yaswanth Kumar
+    </footer>
+  </section>
+
+  <!-- ========================================================= -->
+  <!-- SCREEN 4: MAIN TCS iON CBT EXAM INTERFACE                 -->
+  <!-- ========================================================= -->
+  <section id="screen-exam" class="hidden flex-1 flex flex-col overflow-hidden bg-white no-select">
+    <div class="w-full bg-[#333333] text-white px-3 py-1 flex items-center justify-between text-xs flex-shrink-0">
+      <div id="exam-top-paper-title" class="font-bold text-[#ffeb3b]">Converted CBT Mock Examination</div>
+      <div class="flex items-center gap-4">
+        <button type="button" onclick="openQuestionPaperModal()" class="flex items-center gap-1 hover:text-yellow-300 cursor-pointer">
+          <span class="w-4 h-4 rounded-full bg-[#52c41a] text-white inline-flex items-center justify-center font-bold text-[10px]">&#9776;</span>
+          <span>Question Paper</span>
+        </button>
+      </div>
+    </div>
+
+    <div class="flex-1 flex overflow-hidden relative">
+      <!-- LEFT PANEL -->
+      <div class="flex-1 flex flex-col overflow-hidden border-r border-gray-400">
+        <div class="bg-[#f2f2f2] border-b border-gray-300 px-3 py-1.5 flex flex-wrap items-center justify-between gap-2 flex-shrink-0">
+          <div class="bg-[#2998e2] text-white text-xs font-bold px-3 py-1 rounded flex items-center gap-1.5 shadow-sm">
+            <span id="exam-pill-title">Converted Question Paper</span>
+            <span class="w-4 h-4 rounded-full bg-white text-[#2998e2] inline-flex items-center justify-center font-serif italic font-bold text-[11px]">i</span>
+          </div>
+
+          <div class="flex items-center gap-4">
+            <button type="button" onclick="toggleCalculator()" class="px-2.5 py-1 rounded bg-[#f39c12] hover:bg-[#e67e22] text-white font-bold text-xs shadow-xs cursor-pointer">
+              Scientific Calculator
+            </button>
+            <div class="font-bold text-sm text-black">
+              Time Left : <span id="exam-timer" class="font-mono text-base">180:00</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Section Tabs -->
+        <div class="bg-white border-b border-gray-300 px-3 pt-1 flex items-center gap-1.5 flex-shrink-0">
+          <span class="text-xs text-gray-600 mr-2 font-semibold">Sections</span>
+          <button id="tab-GA" type="button" onclick="switchSection('GA')" class="px-3 py-1.5 text-xs font-bold rounded-t border border-b-0 border-gray-300 bg-[#2998e2] text-white flex items-center gap-1.5 cursor-pointer">
+            <span>General Aptitude</span>
+          </button>
+          <button id="tab-SUB" type="button" onclick="switchSection('SUB')" class="px-3 py-1.5 text-xs font-bold rounded-t border border-b-0 border-gray-300 bg-white text-[#2998e2] flex items-center gap-1.5 cursor-pointer">
+            <span id="tab-SUB-label">Technical / Core Subject</span>
+          </button>
+        </div>
+
+        <!-- Question Type & Marks Strip -->
+        <div class="bg-white border-b border-gray-300 px-3 py-1 flex flex-wrap items-center justify-between text-xs flex-shrink-0">
+          <div class="font-bold text-black">
+            Question Type: <span id="q-type-label">MCQ</span>
+          </div>
+          <div class="text-gray-700">
+            Marks for correct answer : <span id="q-pos-marks" class="font-bold text-green-700">1</span> &nbsp;|&nbsp; Negative Marks : <span id="q-neg-marks" class="font-bold text-red-600">1/3</span>
+          </div>
+        </div>
+
+        <!-- Question Body Box -->
+        <div class="flex-1 overflow-y-auto p-3 sm:p-4 bg-white relative">
+          <div class="border border-gray-300 rounded-sm min-h-full flex flex-col question-watermark bg-white">
+            <div class="border-b border-gray-300 px-3 py-1.5 bg-[#fafafa] flex items-center justify-between">
+              <div class="font-bold text-sm text-black">
+                Question No. <span id="q-display-num">1</span>
+                <span id="q-paper-ref" class="ml-2 text-xs font-normal text-gray-500">(Paper Q.1)</span>
+              </div>
+              <button type="button" onclick="scrollQuestionBottom()" class="w-6 h-6 rounded-full bg-[#2998e2] text-white flex items-center justify-center text-xs font-bold cursor-pointer">
+                &#8595;
+              </button>
+            </div>
+
+            <div id="question-scroll-area" class="p-4 sm:p-6 flex-1 text-[15px] leading-relaxed text-black">
+              <div id="question-text" class="mb-4 whitespace-pre-line"></div>
+              <div id="question-media" class="mb-5"></div>
+              <div id="question-input-area"></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Bottom Controls -->
+        <div class="border-t border-gray-300 bg-white px-3 py-2 flex flex-wrap items-center justify-between gap-2 flex-shrink-0">
+          <div class="flex items-center gap-2">
+            <button type="button" onclick="markForReviewAndNext()" class="px-3.5 py-1.5 border border-gray-400 bg-white hover:bg-gray-100 text-black text-xs sm:text-sm rounded shadow-sm cursor-pointer">
+              Mark for Review &amp; Next
+            </button>
+            <button type="button" onclick="clearResponse()" class="px-3.5 py-1.5 border border-gray-400 bg-white hover:bg-gray-100 text-black text-xs sm:text-sm rounded shadow-sm cursor-pointer">
+              Clear Response
+            </button>
+          </div>
+
+          <div class="flex items-center gap-2">
+            <button type="button" onclick="goPreviousQuestion()" class="px-4 py-1.5 border border-gray-400 bg-white hover:bg-gray-100 text-black text-xs sm:text-sm rounded shadow-sm cursor-pointer">
+              Previous
+            </button>
+            <button type="button" onclick="saveAndNext()" class="px-5 py-1.5 bg-[#2998e2] hover:bg-[#1c82c7] text-white font-bold text-xs sm:text-sm rounded border border-[#1a6fa8] shadow-sm cursor-pointer">
+              Save &amp; Next
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <button id="palette-toggle-btn" type="button" onclick="toggleRightSidebar()" class="w-4 h-12 bg-black text-white flex items-center justify-center text-xs font-bold self-center cursor-pointer z-20 rounded-l">
+        &gt;
+      </button>
+
+      <!-- RIGHT PANEL -->
+      <aside id="exam-right-sidebar" class="w-64 sm:w-72 bg-[#e8f4fc] border-l border-gray-300 flex flex-col flex-shrink-0">
+        <div class="bg-white border-b border-gray-300 p-2 flex items-center gap-3 flex-shrink-0">
+          <div class="w-12 h-12 border border-gray-400 bg-gray-50 flex flex-col items-center justify-center text-[#0b2545] flex-shrink-0">
+            <span class="font-extrabold text-sm">D</span>
+            <span class="text-[8px] font-bold">CAND</span>
+          </div>
+          <div class="leading-snug">
+            <div id="exam-cand-name" class="font-bold text-xs sm:text-sm text-black">Deva</div>
+            <div class="text-[11px] font-mono text-gray-600">DE027CBT01</div>
+          </div>
+        </div>
+
+        <div class="bg-white border-b border-gray-300 p-2.5 text-[11px] leading-tight flex-shrink-0">
+          <div class="grid grid-cols-2 gap-y-2 gap-x-1">
+            <div class="flex items-center gap-1.5"><span id="count-answered" class="legend-icon status-answered">0</span><span>Answered</span></div>
+            <div class="flex items-center gap-1.5"><span id="count-not-answered" class="legend-icon status-not-answered">1</span><span>Not Answered</span></div>
+            <div class="flex items-center gap-1.5"><span id="count-not-visited" class="legend-icon status-not-visited">9</span><span>Not Visited</span></div>
+            <div class="flex items-center gap-1.5"><span id="count-marked" class="legend-icon status-marked">0</span><span>Marked for Review</span></div>
+          </div>
+          <div class="flex items-center gap-2 mt-2">
+            <span id="count-answered-marked" class="legend-icon status-answered-marked">0</span>
+            <span>Answered &amp; Marked for Review</span>
+          </div>
+        </div>
+
+        <div id="palette-section-title" class="bg-[#2998e2] text-white font-bold text-xs px-3 py-1.5 flex-shrink-0">
+          General Aptitude
+        </div>
+
+        <div class="flex-1 overflow-y-auto p-3 bg-[#e5f3fd]">
+          <div class="text-xs font-bold text-black mb-2">Choose a Question</div>
+          <div id="palette-grid" class="grid grid-cols-4 gap-2.5 justify-items-center"></div>
+        </div>
+
+        <div class="bg-[#d9edf7] border-t border-gray-300 p-2.5 text-center flex-shrink-0">
+          <button type="button" onclick="openSubmitConfirmModal()" class="w-32 py-1.5 bg-[#5bc0de] hover:bg-[#31b0d5] text-white font-bold text-sm rounded border border-[#46b8da] shadow-sm cursor-pointer">
+            Submit
+          </button>
+        </div>
+      </aside>
+    </div>
+
+    <footer class="w-full bg-[#4a607a] text-white text-center text-xs py-1 flex-shrink-0">
+      Question Paper to CBT Converter &bull; Developed by Yaswanth Kumar
+    </footer>
+  </section>
+
+  <!-- ========================================================= -->
+  <!-- SCREEN 5: OFFICIAL CANDIDATE RESPONSE SHEET (FINAL OUTPUT)-->
+  <!-- ========================================================= -->
+  <section id="screen-response-sheet" class="hidden flex-1 overflow-y-auto bg-[#eef1f5] p-4 sm:p-6">
+    <div class="max-w-5xl mx-auto bg-white border border-gray-400 shadow-sm overflow-hidden">
+      <!-- Institutional Response Sheet Header -->
+      <div class="bg-[#0b2545] text-white px-6 py-4 border-b-4 border-[#c59b27] flex flex-wrap items-center justify-between gap-4">
+        <div>
+          <div class="text-[11px] uppercase tracking-widest text-amber-300 font-bold">Official CBT Candidate Response Sheet</div>
+          <h2 id="resp-sheet-title" class="text-lg sm:text-xl font-bold mt-0.5">Converted Question Paper — Recorded Responses</h2>
+          <p class="text-xs text-gray-200 mt-1">
+            Candidate Name: <strong id="resp-cand-name">Deva</strong> &nbsp;|&nbsp; Roll No: <span class="font-mono">DE027CBT01</span> &nbsp;|&nbsp; <span class="text-amber-200">Developed by Yaswanth Kumar</span>
+          </p>
+        </div>
+
+        <div class="flex flex-wrap gap-2 no-print">
+          <button type="button" onclick="window.print()" class="px-4 py-2 bg-white text-[#0b2545] font-bold text-xs rounded-xs shadow cursor-pointer hover:bg-gray-100">
+            Print / Save Response Sheet PDF
+          </button>
+          <button type="button" onclick="retakeSamePaper()" class="px-4 py-2 bg-[#13315c] text-white border border-blue-300 font-bold text-xs rounded-xs shadow cursor-pointer hover:bg-[#1d4ed8]">
+            Retake Exam
+          </button>
+          <button type="button" onclick="backToConverter()" class="px-4 py-2 bg-[#c59b27] text-[#0b2545] font-bold text-xs rounded-xs shadow cursor-pointer hover:bg-amber-400">
+            &larr; Convert Another Paper
+          </button>
+        </div>
+      </div>
+
+      <!-- Attempt Statistics Summary -->
+      <div id="resp-summary-bar" class="grid grid-cols-2 sm:grid-cols-5 border-b border-gray-300 bg-gray-50 text-center text-xs"></div>
+
+      <!-- Filter Strip -->
+      <div class="px-6 py-2.5 bg-white border-b border-gray-300 flex flex-wrap items-center justify-between gap-2 no-print">
+        <span class="text-xs font-bold text-gray-700">Display Filter:</span>
+        <div class="flex flex-wrap gap-1.5 text-xs">
+          <button type="button" onclick="renderResponseSheetList('ALL')" class="px-3 py-1 bg-[#0b2545] text-white font-bold rounded-xs cursor-pointer">All Questions</button>
+          <button type="button" onclick="renderResponseSheetList('ANSWERED')" class="px-3 py-1 bg-green-100 text-green-800 font-bold rounded-xs cursor-pointer">Answered Only</button>
+          <button type="button" onclick="renderResponseSheetList('UNANSWERED')" class="px-3 py-1 bg-red-100 text-red-800 font-bold rounded-xs cursor-pointer">Not Answered</button>
+          <button type="button" onclick="renderResponseSheetList('MARKED')" class="px-3 py-1 bg-purple-100 text-purple-800 font-bold rounded-xs cursor-pointer">Marked for Review</button>
+        </div>
+      </div>
+
+      <!-- All Questions + Cropped Diagrams + Selected Options (Exact Question Paper Format) -->
+      <div id="response-sheet-body" class="p-5 sm:p-6 space-y-5 bg-white"></div>
+    </div>
+  </section>
+
+  <!-- ========================================================= -->
+  <!-- FLOATING SCIENTIFIC CALCULATOR                          -->
+  <!-- ========================================================= -->
+  <div id="sci-calc-modal" class="hidden fixed top-24 left-6 sm:left-16 w-72 bg-[#f0f2f5] rounded z-50 no-select">
+    <div id="sci-calc-header" class="bg-[#0b2545] text-white px-3 py-1.5 flex items-center justify-between text-xs font-bold cursor-move">
+      <span>Scientific Calculator (GATE)</span>
+      <button type="button" onclick="toggleCalculator()" class="text-white hover:text-red-200 font-bold text-sm cursor-pointer">&times;</button>
+    </div>
+    <div class="p-2.5">
+      <div class="flex items-center justify-between text-[10px] text-gray-600 mb-1">
+        <span id="calc-mem-ind">M: 0</span>
+        <label class="flex items-center gap-1 font-bold cursor-pointer">
+          <input type="radio" name="calc-angle" value="DEG" checked onchange="calcMode='DEG'" /> Deg
+          <input type="radio" name="calc-angle" value="RAD" onchange="calcMode='RAD'" class="ml-1" /> Rad
+        </label>
+      </div>
+      <input id="calc-expr" type="text" readonly class="w-full bg-white border border-gray-400 px-2 py-0.5 text-right text-[11px] text-gray-500 rounded-t" />
+      <input id="calc-display" type="text" readonly value="0" class="w-full bg-white border border-t-0 border-gray-400 px-2 py-1 text-right font-mono font-bold text-base text-black rounded-b mb-2" />
+
+      <div class="grid grid-cols-5 gap-1">
+        <button type="button" onclick="calcMem('MC')" class="calc-btn text-red-700">MC</button>
+        <button type="button" onclick="calcMem('MR')" class="calc-btn">MR</button>
+        <button type="button" onclick="calcMem('MS')" class="calc-btn">MS</button>
+        <button type="button" onclick="calcMem('M+')" class="calc-btn">M+</button>
+        <button type="button" onclick="calcMem('M-')" class="calc-btn">M-</button>
+
+        <button type="button" onclick="calcFunc('sin')" class="calc-btn">sin</button>
+        <button type="button" onclick="calcFunc('cos')" class="calc-btn">cos</button>
+        <button type="button" onclick="calcFunc('tan')" class="calc-btn">tan</button>
+        <button type="button" onclick="calcBack()" class="calc-btn clr">&larr;</button>
+        <button type="button" onclick="calcClear()" class="calc-btn clr">C</button>
+
+        <button type="button" onclick="calcFunc('asin')" class="calc-btn">sin⁻¹</button>
+        <button type="button" onclick="calcFunc('acos')" class="calc-btn">cos⁻¹</button>
+        <button type="button" onclick="calcFunc('atan')" class="calc-btn">tan⁻¹</button>
+        <button type="button" onclick="calcInput('(')" class="calc-btn">(</button>
+        <button type="button" onclick="calcInput(')')" class="calc-btn">)</button>
+
+        <button type="button" onclick="calcFunc('ln')" class="calc-btn">ln</button>
+        <button type="button" onclick="calcFunc('log')" class="calc-btn">log</button>
+        <button type="button" onclick="calcFunc('exp')" class="calc-btn">eˣ</button>
+        <button type="button" onclick="calcFunc('tenx')" class="calc-btn">10ˣ</button>
+        <button type="button" onclick="calcInput('**')" class="calc-btn op">xʸ</button>
+
+        <button type="button" onclick="calcFunc('sqrt')" class="calc-btn">&radic;x</button>
+        <button type="button" onclick="calcInput('7')" class="calc-btn">7</button>
+        <button type="button" onclick="calcInput('8')" class="calc-btn">8</button>
+        <button type="button" onclick="calcInput('9')" class="calc-btn">9</button>
+        <button type="button" onclick="calcInput('/')" class="calc-btn op">/</button>
+
+        <button type="button" onclick="calcFunc('sq')" class="calc-btn">x²</button>
+        <button type="button" onclick="calcInput('4')" class="calc-btn">4</button>
+        <button type="button" onclick="calcInput('5')" class="calc-btn">5</button>
+        <button type="button" onclick="calcInput('6')" class="calc-btn">6</button>
+        <button type="button" onclick="calcInput('*')" class="calc-btn op">*</button>
+
+        <button type="button" onclick="calcFunc('inv')" class="calc-btn">1/x</button>
+        <button type="button" onclick="calcInput('1')" class="calc-btn">1</button>
+        <button type="button" onclick="calcInput('2')" class="calc-btn">2</button>
+        <button type="button" onclick="calcInput('3')" class="calc-btn">3</button>
+        <button type="button" onclick="calcInput('-')" class="calc-btn op">-</button>
+
+        <button type="button" onclick="calcConst('PI')" class="calc-btn">&pi;</button>
+        <button type="button" onclick="calcInput('0')" class="calc-btn">0</button>
+        <button type="button" onclick="calcInput('.')" class="calc-btn">.</button>
+        <button type="button" onclick="calcEval()" class="calc-btn eq">=</button>
+        <button type="button" onclick="calcInput('+')" class="calc-btn op">+</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ========================================================= -->
+  <!-- MODALS: SUBMIT CONFIRMATION & FULL QUESTION PAPER         -->
+  <!-- ========================================================= -->
+  <div id="modal-submit-confirm" class="hidden fixed inset-0 bg-black/50 flex items-center justify-center p-4 z-50">
+    <div class="bg-white border border-gray-400 rounded shadow-lg max-w-xl w-full overflow-hidden">
+      <div class="bg-[#0b2545] text-white px-4 py-2 font-bold text-sm flex justify-between items-center">
+        <span>Exam Summary &mdash; Confirm Submission</span>
+        <button type="button" onclick="closeModal('modal-submit-confirm')" class="text-white font-bold cursor-pointer">&times;</button>
+      </div>
+      <div class="p-4 text-xs sm:text-sm">
+        <p class="mb-3 font-semibold text-gray-800">Are you sure you want to submit the exam and generate your final Response Sheet?</p>
+        <table class="w-full border-collapse border border-gray-400 text-center text-xs mb-4">
+          <thead class="bg-gray-100">
+            <tr>
+              <th class="border border-gray-400 p-1.5">Section Name</th>
+              <th class="border border-gray-400 p-1.5">No. of Questions</th>
+              <th class="border border-gray-400 p-1.5">Answered</th>
+              <th class="border border-gray-400 p-1.5">Not Answered</th>
+              <th class="border border-gray-400 p-1.5">Marked</th>
+              <th class="border border-gray-400 p-1.5">Not Visited</th>
+            </tr>
+          </thead>
+          <tbody id="submit-summary-tbody"></tbody>
+        </table>
+        <div class="flex justify-end gap-3">
+          <button type="button" onclick="closeModal('modal-submit-confirm')" class="px-4 py-1.5 border border-gray-400 bg-white hover:bg-gray-100 rounded font-bold cursor-pointer">No, Return</button>
+          <button type="button" onclick="finalizeExam()" class="px-5 py-1.5 bg-[#2998e2] hover:bg-[#1c82c7] text-white rounded font-bold cursor-pointer">Yes, Submit &amp; View Response Sheet</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div id="modal-question-paper" class="hidden fixed inset-0 bg-black/50 flex items-center justify-center p-4 z-50">
+    <div class="bg-white border border-gray-400 rounded shadow-lg max-w-4xl w-full max-h-[88vh] flex flex-col">
+      <div class="bg-[#0b2545] text-white px-4 py-2 font-bold text-sm flex justify-between items-center">
+        <span>Full Question Paper View</span>
+        <button type="button" onclick="closeModal('modal-question-paper')" class="text-white font-bold cursor-pointer">&times;</button>
+      </div>
+      <div id="full-paper-container" class="p-5 overflow-y-auto text-sm space-y-4"></div>
+      <div class="p-2.5 border-t bg-gray-50 text-right">
+        <button type="button" onclick="closeModal('modal-question-paper')" class="px-4 py-1 bg-[#0b2545] text-white text-xs font-bold rounded cursor-pointer">Close</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ========================================================= -->
+  <!-- JAVASCRIPT: PDF PARSER, AUTO-DIAGRAM CROPPER & CBT ENGINE -->
+  <!-- ========================================================= -->
+  <script>
+    if (window.pdfjsLib) {
+      pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+    }
+
+    // State for Uploaded Paper & Conversion Workbench
+    let loadedPdfDoc = null;
+    let renderedPageCanvases = {}; // pageNum -> HTMLCanvasElement (high-res)
+    let totalLoadedPages = 0;
+    let currentPreviewPage = 1;
+    let selectedWorkbenchIdx = 0;
+
+    let QUESTIONS = [];
+    let examState = [];
+    let currentIdx = 0;
+    let timerSeconds = 180 * 60;
+    let timerInterval = null;
+    let sidebarCollapsed = false;
+
+    // =========================================================================
+    // 1. AUTOMATIC QUESTION + CROPPED DIAGRAM EXTRACTOR FROM PDF / IMAGES
+    // =========================================================================
+    async function handlePaperFileUpload(fileList) {
+      if (!fileList || fileList.length === 0) return;
+      const files = Array.from(fileList);
+      const statusEl = document.getElementById('converter-status');
+      statusEl.textContent = 'Reading & parsing file...';
+
+      renderedPageCanvases = {};
+      loadedPdfDoc = null;
+
+      const firstFile = files[0];
+      document.getElementById('cfg-paper-title').value = firstFile.name.replace(/\.[^.]+$/, '');
+
+      if (firstFile.type === 'application/pdf' || firstFile.name.toLowerCase().endsWith('.pdf')) {
+        const buf = await firstFile.arrayBuffer();
+        loadedPdfDoc = await pdfjsLib.getDocument({ data: buf }).promise;
+        totalLoadedPages = loadedPdfDoc.numPages;
+        await parsePdfIntoQuestions(loadedPdfDoc, statusEl);
+      } else {
+        // Image files uploaded directly: treat each image as a page/question
+        totalLoadedPages = files.length;
+        QUESTIONS = [];
+        for (let i = 0; i < files.length; i++) {
+          const url = await readFileAsDataURL(files[i]);
+          const img = await loadImage(url);
+          const c = document.createElement('canvas');
+          c.width = img.width;
+          c.height = img.height;
+          c.getContext('2d').drawImage(img, 0, 0);
+          renderedPageCanvases[i + 1] = c;
+
+          QUESTIONS.push({
+            id: i + 1,
+            paperNum: i + 1,
+            section: i < 10 && files.length >= 20 ? 'GA' : 'SUB',
+            secNum: i + 1,
+            type: 'MCQ',
+            marks: 1,
+            neg: 1 / 3,
+            text: `Refer to the question figure shown below (Image ${i + 1}) and select the appropriate option.`,
+            options: ['Option (A)', 'Option (B)', 'Option (C)', 'Option (D)'],
+            pageNum: i + 1,
+            cropDataUrl: url
+          });
+        }
+        statusEl.textContent = `Loaded ${QUESTIONS.length} image question(s)`;
+      }
+
+      reapplySectionSplit();
+      document.getElementById('empty-dropzone').classList.add('hidden');
+      document.getElementById('workbench-area').classList.remove('hidden');
+
+      const startBtn = document.getElementById('btn-launch-cbt');
+      startBtn.disabled = QUESTIONS.length === 0;
+      startBtn.className = QUESTIONS.length > 0
+        ? 'px-5 py-2.5 bg-[#16a34a] hover:bg-[#15803d] text-white font-bold text-xs rounded-xs shadow-xs cursor-pointer'
+        : 'px-5 py-2.5 bg-gray-300 text-gray-500 font-bold text-xs rounded-xs cursor-not-allowed';
+
+      selectedWorkbenchIdx = 0;
+      renderWorkbenchList();
+      if (totalLoadedPages >= 1) {
+        await showPreviewPage(1);
+      }
+    }
+
+    function readFileAsDataURL(file) {
+      return new Promise((res) => {
+        const reader = new FileReader();
+        reader.onload = () => res(reader.result);
+        reader.readAsDataURL(file);
+      });
+    }
+
+    function loadImage(src) {
+      return new Promise((res) => {
+        const img = new Image();
+        img.onload = () => res(img);
+        img.src = src;
+      });
+    }
+
+    async function renderHighResPageCanvas(pageNum) {
+      if (renderedPageCanvases[pageNum]) return renderedPageCanvases[pageNum];
+      if (!loadedPdfDoc) return null;
+      const page = await loadedPdfDoc.getPage(pageNum);
+      const viewport = page.getViewport({ scale: 2.0 });
+      const canvas = document.createElement('canvas');
+      canvas.width = viewport.width;
+      canvas.height = viewport.height;
+      await page.render({ canvasContext: canvas.getContext('2d'), viewport }).promise;
+      renderedPageCanvases[pageNum] = canvas;
+      return canvas;
+    }
+
+    async function parsePdfIntoQuestions(pdfDoc, statusEl) {
+      const extracted = [];
+      let currentQ = null;
+
+      // Match Q.1, Q. 1, Q.No. 1, Question Number : 1, 1., etc.
+      const qStartRegex = /^(?:Q\.?\s*(?:No\.?)?\s*|Question\s*(?:Number)?\s*[:.]?\s*)(\d{1,3})\b[\s:.)-]*(.*)$/i;
+      const optRegex = /^\(([A-D])\)\s*(.*)$/;
+      const inlineOptRegex = /\(([A-D])\)\s*([^()]+)/g;
+
+      for (let p = 1; p <= pdfDoc.numPages; p++) {
+        statusEl.textContent = `Parsing page ${p} of ${pdfDoc.numPages}...`;
+        const page = await pdfDoc.getPage(p);
+        const viewport = page.getViewport({ scale: 1.0 });
+        const textContent = await page.getTextContent();
+
+        // Skip answer key pages if detected at end
+        const rawPageStr = textContent.items.map((it) => it.str).join(' ');
+        if (/Answer\s*Key/i.test(rawPageStr) && p > pdfDoc.numPages - 4 && extracted.length >= 20) {
+          continue;
+        }
+
+        // Group text items into horizontal lines by Y coordinate
+        const lineMap = [];
+        for (const item of textContent.items) {
+          const str = item.str.trim();
+          if (!str) continue;
+          const x = item.transform[4];
+          const yTop = viewport.height - item.transform[5]; // top-down Y
+          let line = lineMap.find((l) => Math.abs(l.yTop - yTop) < 5);
+          if (!line) {
+            line = { yTop, items: [] };
+            lineMap.push(line);
+          }
+          line.items.push({ x, str });
+        }
+        lineMap.sort((a, b) => a.yTop - b.yTop);
+
+        for (const line of lineMap) {
+          line.items.sort((a, b) => a.x - b.x);
+          const lineText = line.items.map((i) => i.str).join(' ').replace(/\s+/g, ' ').trim();
+
+          // Filter running headers / footers
+          if (/^Page\s+\d+\s+of\s+\d+/i.test(lineText) || /^Organizing Institute/i.test(lineText) || /^GATE\s+20\d\d/i.test(lineText) || /^Copyright/i.test(lineText)) {
+            continue;
+          }
+
+          const qMatch = lineText.match(qStartRegex);
+          if (qMatch) {
+            const qNum = parseInt(qMatch[1], 10);
+            if (qNum >= 1 && qNum <= 120) {
+              if (currentQ) {
+                currentQ.endY = line.yTop - 6;
+                extracted.push(currentQ);
+              }
+              currentQ = {
+                paperNum: qNum,
+                pageNum: p,
+                pageHeight: viewport.height,
+                startY: Math.max(0, line.yTop - 8),
+                endY: viewport.height * 0.92,
+                textLines: qMatch[2] ? [qMatch[2]] : [],
+                optionsMap: {},
+                activeOpt: null,
+                hasFigureHint: false
+              };
+              continue;
+            }
+          }
+
+          if (!currentQ) continue;
+
+          // Check if line starts with (A), (B), (C), or (D)
+          const oMatch = lineText.match(optRegex);
+          if (oMatch) {
+            const ltr = oMatch[1];
+            currentQ.activeOpt = ltr;
+            currentQ.optionsMap[ltr] = oMatch[2].trim();
+            if (ltr === 'A' && !currentQ.firstOptY) {
+              currentQ.firstOptY = line.yTop;
+            }
+            continue;
+          }
+
+          // Check for multiple inline options on one line: (A) foo (B) bar (C) baz (D) qux
+          const inlineMatches = [...lineText.matchAll(inlineOptRegex)];
+          if (inlineMatches.length >= 2) {
+            inlineMatches.forEach((m) => {
+              currentQ.optionsMap[m[1]] = m[2].trim();
+            });
+            if (!currentQ.firstOptY) currentQ.firstOptY = line.yTop;
+            currentQ.activeOpt = null;
+            continue;
+          }
+
+          if (currentQ.activeOpt) {
+            currentQ.optionsMap[currentQ.activeOpt] += ' ' + lineText;
+          } else {
+            currentQ.textLines.push(lineText);
+          }
+        }
+
+        if (currentQ && currentQ.pageNum === p) {
+          currentQ.endY = viewport.height * 0.92;
+        }
+      }
+
+      if (currentQ) extracted.push(currentQ);
+
+      // Finalize question types, options, and auto-crop diagrams when figures/graphs are referenced
+      QUESTIONS = [];
+      for (let i = 0; i < extracted.length; i++) {
+        const item = extracted[i];
+        const fullText = item.textLines.join('\n').trim() || `Question ${item.paperNum}`;
+        const hasBlank = /_{3,}|rounded off|nearest integer|decimal place/i.test(fullText);
+        const hasOptions = Object.keys(item.optionsMap).length >= 2;
+        const isMSQ = /\bis\/are\b|\bstatements?\b.*\btrue\b|\bcorrect option\(s\)/i.test(fullText) && hasOptions;
+
+        let qType = 'MCQ';
+        if (!hasOptions && hasBlank) qType = 'NAT';
+        else if (isMSQ) qType = 'MSQ';
+        else if (!hasOptions) qType = 'NAT';
+
+        const opts = ['A', 'B', 'C', 'D'].map((ltr) => item.optionsMap[ltr] || `Option (${ltr})`);
+
+        // Detect if question references a figure, diagram, graph, plot, circuit, or curve
+        const needsDiagramCrop = /\b(figure|shown below|diagram|graph|curve|plot|schematic|panel|circuit|block diagram|profile|chart|grid|tile|cube|table)\b/i.test(fullText) ||
+          (hasOptions && opts.every((o) => /^Option \([A-D]\)$/.test(o)));
+
+        let cropDataUrl = null;
+        if (needsDiagramCrop) {
+          const canvas = await renderHighResPageCanvas(item.pageNum);
+          if (canvas) {
+            const scale = canvas.height / item.pageHeight;
+            const y1 = Math.max(0, Math.floor(item.startY * scale));
+            const rawBottom = item.firstOptY ? item.firstOptY - 4 : item.endY;
+            const y2 = Math.min(canvas.height, Math.max(y1 + 90, Math.floor(rawBottom * scale)));
+            const cropH = y2 - y1;
+            const cropCanvas = document.createElement('canvas');
+            cropCanvas.width = Math.floor(canvas.width * 0.88);
+            cropCanvas.height = cropH;
+            cropCanvas.getContext('2d').drawImage(
+              canvas,
+              Math.floor(canvas.width * 0.06), y1, cropCanvas.width, cropH,
+              0, 0, cropCanvas.width, cropH
+            );
+            cropDataUrl = cropCanvas.toDataURL('image/png');
+          }
+        }
+
+        QUESTIONS.push({
+          id: i + 1,
+          paperNum: item.paperNum,
+          section: 'SUB',
+          secNum: i + 1,
+          type: qType,
+          marks: 1,
+          neg: qType === 'MCQ' ? 1 / 3 : 0,
+          text: fullText,
+          options: opts,
+          pageNum: item.pageNum,
+          cropDataUrl
+        });
+      }
+
+      // Fallback if scanned PDF had no selectable text layer: create 1 question per PDF page with full page image
+      if (QUESTIONS.length === 0) {
+        for (let p = 1; p <= pdfDoc.numPages; p++) {
+          const canvas = await renderHighResPageCanvas(p);
+          QUESTIONS.push({
+            id: p,
+            paperNum: p,
+            section: 'SUB',
+            secNum: p,
+            type: 'MCQ',
+            marks: 1,
+            neg: 1 / 3,
+            text: `Scanned Page ${p} — Refer to the cropped question paper image below and mark your response.`,
+            options: ['Option (A)', 'Option (B)', 'Option (C)', 'Option (D)'],
+            pageNum: p,
+            cropDataUrl: canvas ? canvas.toDataURL('image/png') : null
+          });
+        }
+      }
+
+      statusEl.textContent = `Converted ${QUESTIONS.length} questions from ${pdfDoc.numPages} pages!`;
+    }
+
+    function reapplySectionSplit() {
+      const gaCount = Math.max(0, parseInt(document.getElementById('cfg-ga-count').value || '0', 10));
+      let gaCounter = 0;
+      let subCounter = 0;
+      QUESTIONS.forEach((q, idx) => {
+        if (idx < gaCount && QUESTIONS.length > gaCount) {
+          gaCounter++;
+          q.section = 'GA';
+          q.secNum = gaCounter;
+          q.marks = gaCounter <= 5 ? 1 : 2;
+        } else {
+          subCounter++;
+          q.section = 'SUB';
+          q.secNum = subCounter;
+          q.marks = subCounter <= 25 ? 1 : 2;
+        }
+        q.neg = q.type === 'MCQ' ? (q.marks === 1 ? 1 / 3 : 2 / 3) : 0;
+      });
+      if (QUESTIONS.length > 0) renderWorkbenchList();
+    }
+
+    // =========================================================================
+    // 2. WORKBENCH QUESTION EDITOR & INTERACTIVE PDF DIAGRAM CROPPER
+    // =========================================================================
+    function renderWorkbenchList() {
+      document.getElementById('parsed-q-count').textContent = QUESTIONS.length;
+      const list = document.getElementById('extracted-q-list');
+      list.innerHTML = QUESTIONS.map((q, idx) => {
+        const isSel = idx === selectedWorkbenchIdx;
+        return `
+          <div onclick="selectWorkbenchQuestion(${idx})" class="p-3 rounded-xs border ${isSel ? 'border-[#0b2545] bg-blue-50/60' : 'border-gray-200 bg-white'} cursor-pointer">
+            <div class="flex flex-wrap items-center justify-between gap-2 mb-1.5">
+              <div class="flex items-center gap-2">
+                <span class="px-2 py-0.5 bg-[#0b2545] text-white text-[11px] font-bold rounded-xs">Q.${q.paperNum}</span>
+                <span class="text-[11px] font-bold text-gray-600">${q.section === 'GA' ? 'GA' : 'Subject'} #${q.secNum} &bull; Page ${q.pageNum}</span>
+              </div>
+              <div class="flex items-center gap-1.5 text-[11px]" onclick="event.stopPropagation()">
+                <select onchange="updateQuestionType(${idx}, this.value)" class="border border-gray-300 px-1.5 py-0.5 rounded-xs bg-white font-bold">
+                  <option value="MCQ" ${q.type === 'MCQ' ? 'selected' : ''}>MCQ</option>
+                  <option value="MSQ" ${q.type === 'MSQ' ? 'selected' : ''}>MSQ</option>
+                  <option value="NAT" ${q.type === 'NAT' ? 'selected' : ''}>NAT</option>
+                </select>
+                <select onchange="updateQuestionMarks(${idx}, this.value)" class="border border-gray-300 px-1.5 py-0.5 rounded-xs bg-white font-bold">
+                  <option value="1" ${q.marks === 1 ? 'selected' : ''}>1 Mark</option>
+                  <option value="2" ${q.marks === 2 ? 'selected' : ''}>2 Marks</option>
+                </select>
+              </div>
+            </div>
+
+            <textarea rows="2" onchange="updateQuestionText(${idx}, this.value)" onclick="event.stopPropagation()" class="w-full text-xs border border-gray-300 p-1.5 rounded-xs bg-white mb-1.5">${q.text}</textarea>
+
+            ${q.cropDataUrl ? `
+              <div class="my-1.5 p-1.5 border border-gray-300 bg-gray-50 inline-block">
+                <img src="${q.cropDataUrl}" class="max-h-28 object-contain" alt="Cropped Figure" />
+                <div class="text-[10px] text-green-700 font-bold mt-0.5">Cropped Diagram Attached (Page ${q.pageNum})</div>
+              </div>` : ''}
+
+            ${q.type !== 'NAT' ? `
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-1.5 text-[11px] mt-1" onclick="event.stopPropagation()">
+                ${['A', 'B', 'C', 'D'].map((ltr, oIdx) => `
+                  <div class="flex items-center gap-1">
+                    <span class="font-bold text-gray-700">(${ltr})</span>
+                    <input type="text" value="${escapeHtml(q.options[oIdx])}" onchange="updateQuestionOption(${idx}, ${oIdx}, this.value)" class="flex-1 border border-gray-300 px-1.5 py-0.5 rounded-xs bg-white" />
+                  </div>
+                `).join('')}
+              </div>` : `<div class="text-[11px] text-blue-700 font-semibold">Numerical Answer Type (On-Screen Virtual Keypad Enabled)</div>`}
+          </div>
+        `;
+      }).join('');
+    }
+
+    function selectWorkbenchQuestion(idx) {
+      selectedWorkbenchIdx = idx;
+      const q = QUESTIONS[idx];
+      document.getElementById('crop-target-q-label').textContent = q.paperNum;
+      renderWorkbenchList();
+      if (q.pageNum && q.pageNum !== currentPreviewPage) {
+        showPreviewPage(q.pageNum);
+      }
+    }
+
+    function updateQuestionType(idx, newType) {
+      QUESTIONS[idx].type = newType;
+      QUESTIONS[idx].neg = newType === 'MCQ' ? (QUESTIONS[idx].marks === 1 ? 1 / 3 : 2 / 3) : 0;
+      renderWorkbenchList();
+    }
+
+    function updateQuestionMarks(idx, mStr) {
+      const m = parseInt(mStr, 10) || 1;
+      QUESTIONS[idx].marks = m;
+      QUESTIONS[idx].neg = QUESTIONS[idx].type === 'MCQ' ? (m === 1 ? 1 / 3 : 2 / 3) : 0;
+      renderWorkbenchList();
+    }
+
+    function updateQuestionText(idx, val) { QUESTIONS[idx].text = val; }
+    function updateQuestionOption(idx, oIdx, val) { QUESTIONS[idx].options[oIdx] = val; }
+
+    function addBlankQuestion() {
+      const nextNum = QUESTIONS.length + 1;
+      QUESTIONS.push({
+        id: nextNum,
+        paperNum: nextNum,
+        section: 'SUB',
+        secNum: nextNum,
+        type: 'MCQ',
+        marks: 1,
+        neg: 1 / 3,
+        text: `Question ${nextNum}`,
+        options: ['Option (A)', 'Option (B)', 'Option (C)', 'Option (D)'],
+        pageNum: currentPreviewPage,
+        cropDataUrl: null
+      });
+      reapplySectionSplit();
+      selectWorkbenchQuestion(QUESTIONS.length - 1);
+    }
+
+    function clearCurrentQuestionCrop() {
+      if (!QUESTIONS[selectedWorkbenchIdx]) return;
+      QUESTIONS[selectedWorkbenchIdx].cropDataUrl = null;
+      renderWorkbenchList();
+    }
+
+    async function showPreviewPage(pageNum) {
+      if (pageNum < 1 || pageNum > totalLoadedPages) return;
+      currentPreviewPage = pageNum;
+      document.getElementById('preview-page-num').textContent = pageNum;
+      document.getElementById('preview-page-total').textContent = totalLoadedPages;
+
+      const highCanvas = await renderHighResPageCanvas(pageNum);
+      if (!highCanvas) return;
+
+      const dispCanvas = document.getElementById('pdf-preview-canvas');
+      const targetWidth = 430;
+      const scale = targetWidth / highCanvas.width;
+      dispCanvas.width = targetWidth;
+      dispCanvas.height = Math.floor(highCanvas.height * scale);
+      dispCanvas.getContext('2d').drawImage(highCanvas, 0, 0, dispCanvas.width, dispCanvas.height);
+    }
+
+    function changePreviewPage(delta) {
+      showPreviewPage(currentPreviewPage + delta);
+    }
+
+    // Interactive Drag-to-Crop on PDF Preview Canvas
+    (function setupInteractiveCropper() {
+      const wrapper = document.getElementById('pdf-canvas-wrapper');
+      const box = document.getElementById('crop-overlay-box');
+      let dragging = false, startX = 0, startY = 0;
+
+      wrapper.addEventListener('mousedown', (e) => {
+        const rect = wrapper.getBoundingClientRect();
+        startX = e.clientX - rect.left;
+        startY = e.clientY - rect.top;
+        dragging = true;
+        box.style.left = startX + 'px';
+        box.style.top = startY + 'px';
+        box.style.width = '0px';
+        box.style.height = '0px';
+        box.classList.remove('hidden');
+      });
+
+      window.addEventListener('mousemove', (e) => {
+        if (!dragging) return;
+        const rect = wrapper.getBoundingClientRect();
+        const curX = Math.max(0, Math.min(rect.width, e.clientX - rect.left));
+        const curY = Math.max(0, Math.min(rect.height, e.clientY - rect.top));
+        const x = Math.min(startX, curX);
+        const y = Math.min(startY, curY);
+        const w = Math.abs(curX - startX);
+        const h = Math.abs(curY - startY);
+        box.style.left = x + 'px';
+        box.style.top = y + 'px';
+        box.style.width = w + 'px';
+        box.style.height = h + 'px';
+      });
+
+      window.addEventListener('mouseup', () => {
+        if (!dragging) return;
+        dragging = false;
+        const dispCanvas = document.getElementById('pdf-preview-canvas');
+        const highCanvas = renderedPageCanvases[currentPreviewPage];
+        const x = parseFloat(box.style.left);
+        const y = parseFloat(box.style.top);
+        const w = parseFloat(box.style.width);
+        const h = parseFloat(box.style.height);
+        box.classList.add('hidden');
+
+        if (!highCanvas || w < 15 || h < 15 || !QUESTIONS[selectedWorkbenchIdx]) return;
+        const ratioX = highCanvas.width / dispCanvas.width;
+        const ratioY = highCanvas.height / dispCanvas.height;
+
+        const cropCanvas = document.createElement('canvas');
+        cropCanvas.width = Math.floor(w * ratioX);
+        cropCanvas.height = Math.floor(h * ratioY);
+        cropCanvas.getContext('2d').drawImage(
+          highCanvas,
+          Math.floor(x * ratioX), Math.floor(y * ratioY), cropCanvas.width, cropCanvas.height,
+          0, 0, cropCanvas.width, cropCanvas.height
+        );
+
+        QUESTIONS[selectedWorkbenchIdx].cropDataUrl = cropCanvas.toDataURL('image/png');
+        QUESTIONS[selectedWorkbenchIdx].pageNum = currentPreviewPage;
+        renderWorkbenchList();
+      });
+    })();
+
+    // =========================================================================
+    // 3. LAUNCH CONVERTED CBT EXAM ENGINE
+    // =========================================================================
+    function goToScreen(screenId) {
+      ['screen-converter', 'screen-login', 'screen-instructions', 'screen-paper-instructions', 'screen-exam', 'screen-response-sheet'].forEach((id) => {
+        document.getElementById(id).classList.add('hidden');
+      });
+      document.getElementById(screenId).classList.remove('hidden');
+    }
+
+    function backToConverter() {
+      if (timerInterval) clearInterval(timerInterval);
+      goToScreen('screen-converter');
+    }
+
+    function retakeSamePaper() {
+      launchConvertedCBT();
+    }
+
+    function launchConvertedCBT() {
+      if (QUESTIONS.length === 0) return;
+      const paperTitle = document.getElementById('cfg-paper-title').value.trim() || 'Converted Practice Paper';
+      const candName = document.getElementById('cfg-candidate-name').value.trim() || 'Deva';
+      const durMins = Math.max(5, parseInt(document.getElementById('cfg-duration').value || '180', 10));
+
+      examState = QUESTIONS.map((q) => ({
+        status: 'not-visited',
+        response: q.type === 'MSQ' ? [] : ''
+      }));
+
+      document.getElementById('login-cand-name').textContent = candName;
+      document.getElementById('inst-cand-name').textContent = candName;
+      document.getElementById('paper-inst-cand-name').textContent = candName;
+      document.getElementById('exam-cand-name').textContent = candName;
+      document.getElementById('resp-cand-name').textContent = candName;
+      document.getElementById('login-avatar-initial').textContent = candName.charAt(0).toUpperCase();
+      document.getElementById('login-avatar-tag').textContent = candName.slice(0, 10).toUpperCase();
+
+      document.getElementById('login-subject-label').textContent = paperTitle;
+      document.getElementById('exam-top-paper-title').textContent = `${paperTitle} — CBT Mock Test`;
+      document.getElementById('exam-pill-title').textContent = paperTitle;
+      document.getElementById('inst-duration').textContent = durMins;
+
+      const totalMarks = QUESTIONS.reduce((sum, q) => sum + q.marks, 0);
+      document.getElementById('paper-spec-summary').innerHTML =
+        `This converted question paper (<strong>${paperTitle}</strong>) contains <strong>${QUESTIONS.length} questions</strong> for a total of <strong>${totalMarks} marks</strong> and a duration of <strong>${durMins} minutes</strong>.`;
+
+      const cb = document.getElementById('agree-checkbox');
+      cb.checked = false;
+      toggleBeginButton();
+
+      goToScreen('screen-login');
+    }
+
+    function toggleBeginButton() {
+      const cb = document.getElementById('agree-checkbox');
+      const btn = document.getElementById('btn-begin-exam');
+      if (cb.checked) {
+        btn.disabled = false;
+        btn.classList.remove('bg-[#7fb8e0]', 'cursor-not-allowed');
+        btn.classList.add('bg-[#1a73b8]', 'hover:bg-[#145c94]', 'cursor-pointer');
+      } else {
+        btn.disabled = true;
+        btn.classList.add('bg-[#7fb8e0]', 'cursor-not-allowed');
+        btn.classList.remove('bg-[#1a73b8]', 'hover:bg-[#145c94]', 'cursor-pointer');
+      }
+    }
+
+    function startExam() {
+      const durMins = Math.max(5, parseInt(document.getElementById('cfg-duration').value || '180', 10));
+      timerSeconds = durMins * 60;
+      goToScreen('screen-exam');
+      if (examState[0].status === 'not-visited') examState[0].status = 'not-answered';
+      renderQuestion(0);
+      startCountdownTimer();
+    }
+
+    function startCountdownTimer() {
+      if (timerInterval) clearInterval(timerInterval);
+      updateTimerDisplay();
+      timerInterval = setInterval(() => {
+        timerSeconds--;
+        if (timerSeconds <= 0) {
+          timerSeconds = 0;
+          updateTimerDisplay();
+          clearInterval(timerInterval);
+          finalizeExam();
+          return;
+        }
+        updateTimerDisplay();
+      }, 1000);
+    }
+
+    function updateTimerDisplay() {
+      const mins = Math.floor(timerSeconds / 60);
+      const secs = timerSeconds % 60;
+      document.getElementById('exam-timer').textContent =
+        `${String(mins).padStart(3, '0')}:${String(secs).padStart(2, '0')}`;
+    }
+
+    function renderQuestion(idx) {
+      currentIdx = idx;
+      const q = QUESTIONS[idx];
+      const st = examState[idx];
+
+      if (st.status === 'not-visited') st.status = 'not-answered';
+
+      const hasGA = QUESTIONS.some((item) => item.section === 'GA');
+      const tabGA = document.getElementById('tab-GA');
+      const tabSUB = document.getElementById('tab-SUB');
+      tabGA.style.display = hasGA ? 'flex' : 'none';
+
+      if (q.section === 'GA') {
+        tabGA.className = 'px-3 py-1.5 text-xs font-bold rounded-t border border-b-0 border-gray-300 bg-[#2998e2] text-white flex items-center gap-1.5 cursor-pointer';
+        tabSUB.className = 'px-3 py-1.5 text-xs font-bold rounded-t border border-b-0 border-gray-300 bg-white text-[#2998e2] flex items-center gap-1.5 cursor-pointer';
+        document.getElementById('palette-section-title').textContent = 'General Aptitude';
+      } else {
+        tabSUB.className = 'px-3 py-1.5 text-xs font-bold rounded-t border border-b-0 border-gray-300 bg-[#2998e2] text-white flex items-center gap-1.5 cursor-pointer';
+        tabGA.className = 'px-3 py-1.5 text-xs font-bold rounded-t border border-b-0 border-gray-300 bg-white text-[#2998e2] flex items-center gap-1.5 cursor-pointer';
+        document.getElementById('palette-section-title').textContent = 'Technical / Core Subject';
+      }
+
+      document.getElementById('q-type-label').textContent = q.type;
+      document.getElementById('q-pos-marks').textContent = q.marks;
+      document.getElementById('q-neg-marks').textContent = q.neg === 0 ? '0' : (q.marks === 1 ? '1/3' : '2/3');
+      document.getElementById('q-display-num').textContent = q.secNum;
+      document.getElementById('q-paper-ref').textContent = `(Paper Q.${q.paperNum})`;
+      document.getElementById('question-text').textContent = q.text;
+
+      const mediaEl = document.getElementById('question-media');
+      if (q.cropDataUrl) {
+        mediaEl.innerHTML = `
+          <div class="pdf-figure-frame">
+            <img src="${q.cropDataUrl}" alt="Paper Q.${q.paperNum} Cropped Diagram" />
+            <div class="text-[10px] text-gray-500 mt-1">Cropped Original Diagram (Page ${q.pageNum})</div>
+          </div>`;
+      } else {
+        mediaEl.innerHTML = '';
+      }
+
+      const inputArea = document.getElementById('question-input-area');
+      const letters = ['A', 'B', 'C', 'D'];
+
+      if (q.type === 'MCQ') {
+        inputArea.innerHTML = `<div class="space-y-3">` + q.options.map((opt, i) => {
+          const ltr = letters[i];
+          const checked = st.response === ltr ? 'checked' : '';
+          return `
+            <label class="flex items-start gap-3 p-2 rounded hover:bg-blue-50/70 cursor-pointer">
+              <input type="radio" name="mcq-opt" value="${ltr}" ${checked} onchange="selectMCQ('${ltr}')" class="mt-1 w-4 h-4 accent-[#2998e2] cursor-pointer" />
+              <span class="font-bold text-sm">(${ltr})</span>
+              <div class="text-sm flex-1">${escapeHtmlText(opt)}</div>
+            </label>`;
+        }).join('') + `</div>`;
+      } else if (q.type === 'MSQ') {
+        inputArea.innerHTML = `<div class="space-y-3">` + q.options.map((opt, i) => {
+          const ltr = letters[i];
+          const checked = Array.isArray(st.response) && st.response.includes(ltr) ? 'checked' : '';
+          return `
+            <label class="flex items-start gap-3 p-2 rounded hover:bg-blue-50/70 cursor-pointer">
+              <input type="checkbox" value="${ltr}" ${checked} onchange="toggleMSQ('${ltr}')" class="mt-1 w-4 h-4 accent-[#2998e2] cursor-pointer" />
+              <span class="font-bold text-sm">(${ltr})</span>
+              <div class="text-sm flex-1">${escapeHtmlText(opt)}</div>
+            </label>`;
+        }).join('') + `</div>`;
+      } else if (q.type === 'NAT') {
+        inputArea.innerHTML = `
+          <div class="mt-2 inline-block">
+            <input id="nat-input-box" type="text" value="${escapeHtml(st.response)}" oninput="onNatManualInput(this.value)" class="w-44 h-8 border border-gray-500 bg-white px-2 text-sm font-mono mb-2 block focus:outline-none focus:border-blue-600" />
+            <div class="bg-[#e8e8e8] border border-gray-400 p-2 rounded-sm inline-flex flex-col items-center gap-1.5 w-36">
+              <button type="button" onclick="natKeyPress('BACKSPACE')" class="nat-key w-full py-1 text-xs">Backspace</button>
+              <div class="grid grid-cols-3 gap-1.5 w-full">
+                <button type="button" onclick="natKeyPress('7')" class="nat-key py-1">7</button>
+                <button type="button" onclick="natKeyPress('8')" class="nat-key py-1">8</button>
+                <button type="button" onclick="natKeyPress('9')" class="nat-key py-1">9</button>
+                <button type="button" onclick="natKeyPress('4')" class="nat-key py-1">4</button>
+                <button type="button" onclick="natKeyPress('5')" class="nat-key py-1">5</button>
+                <button type="button" onclick="natKeyPress('6')" class="nat-key py-1">6</button>
+                <button type="button" onclick="natKeyPress('1')" class="nat-key py-1">1</button>
+                <button type="button" onclick="natKeyPress('2')" class="nat-key py-1">2</button>
+                <button type="button" onclick="natKeyPress('3')" class="nat-key py-1">3</button>
+                <button type="button" onclick="natKeyPress('0')" class="nat-key py-1">0</button>
+                <button type="button" onclick="natKeyPress('.')" class="nat-key py-1">.</button>
+                <button type="button" onclick="natKeyPress('-')" class="nat-key py-1">-</button>
+              </div>
+              <div class="grid grid-cols-2 gap-1.5 w-full">
+                <button type="button" onclick="natKeyPress('LEFT')" class="nat-key py-1">&larr;</button>
+                <button type="button" onclick="natKeyPress('RIGHT')" class="nat-key py-1">&rarr;</button>
+              </div>
+              <button type="button" onclick="natKeyPress('CLEAR')" class="nat-key w-full py-1 text-xs">Clear All</button>
+            </div>
+          </div>`;
+      }
+
+      renderPalette();
+    }
+
+    function escapeHtml(str) { return String(str || '').replace(/"/g, '&quot;'); }
+    function escapeHtmlText(str) {
+      return String(str || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+    }
+
+    function selectMCQ(ltr) { examState[currentIdx].response = ltr; }
+    function toggleMSQ(ltr) {
+      let arr = Array.isArray(examState[currentIdx].response) ? [...examState[currentIdx].response] : [];
+      if (arr.includes(ltr)) arr = arr.filter((x) => x !== ltr);
+      else { arr.push(ltr); arr.sort(); }
+      examState[currentIdx].response = arr;
+    }
+    function onNatManualInput(val) {
+      const cleaned = val.replace(/[^0-9.\-]/g, '');
+      examState[currentIdx].response = cleaned;
+      const box = document.getElementById('nat-input-box');
+      if (box && box.value !== cleaned) box.value = cleaned;
+    }
+    function natKeyPress(key) {
+      const box = document.getElementById('nat-input-box');
+      if (!box) return;
+      let val = box.value;
+      const pos = box.selectionStart !== null ? box.selectionStart : val.length;
+      if (key === 'CLEAR') { box.value = ''; }
+      else if (key === 'BACKSPACE') {
+        if (pos > 0) {
+          box.value = val.slice(0, pos - 1) + val.slice(pos);
+          box.setSelectionRange(pos - 1, pos - 1);
+        }
+      } else if (key === 'LEFT') {
+        const nextPos = Math.max(0, pos - 1); box.focus(); box.setSelectionRange(nextPos, nextPos); return;
+      } else if (key === 'RIGHT') {
+        const nextPos = Math.min(val.length, pos + 1); box.focus(); box.setSelectionRange(nextPos, nextPos); return;
+      } else {
+        if (key === '.' && val.includes('.')) return;
+        if (key === '-' && (pos !== 0 || val.includes('-'))) return;
+        box.value = val.slice(0, pos) + key + val.slice(pos);
+        box.setSelectionRange(pos + 1, pos + 1);
+      }
+      box.focus();
+      examState[currentIdx].response = box.value;
+    }
+
+    function hasValidResponse(idx) {
+      const q = QUESTIONS[idx];
+      const resp = examState[idx].response;
+      if (q.type === 'MSQ') return Array.isArray(resp) && resp.length > 0;
+      return String(resp).trim() !== '';
+    }
+
+    function saveAndNext() {
+      examState[currentIdx].status = hasValidResponse(currentIdx) ? 'answered' : 'not-answered';
+      renderQuestion((currentIdx + 1) % QUESTIONS.length);
+    }
+
+    function markForReviewAndNext() {
+      examState[currentIdx].status = hasValidResponse(currentIdx) ? 'answered-marked' : 'marked';
+      renderQuestion((currentIdx + 1) % QUESTIONS.length);
+    }
+
+    function clearResponse() {
+      const q = QUESTIONS[currentIdx];
+      examState[currentIdx].response = q.type === 'MSQ' ? [] : '';
+      examState[currentIdx].status = 'not-answered';
+      renderQuestion(currentIdx);
+    }
+
+    function goPreviousQuestion() {
+      renderQuestion((currentIdx - 1 + QUESTIONS.length) % QUESTIONS.length);
+    }
+
+    function switchSection(sec) {
+      const firstIdx = QUESTIONS.findIndex((q) => q.section === sec);
+      if (firstIdx !== -1) renderQuestion(firstIdx);
+    }
+
+    function toggleRightSidebar() {
+      sidebarCollapsed = !sidebarCollapsed;
+      const sidebar = document.getElementById('exam-right-sidebar');
+      const btn = document.getElementById('palette-toggle-btn');
+      if (sidebarCollapsed) { sidebar.classList.add('hidden'); btn.innerHTML = '&lt;'; }
+      else { sidebar.classList.remove('hidden'); btn.innerHTML = '&gt;'; }
+    }
+
+    function scrollQuestionBottom() {
+      const el = document.getElementById('question-scroll-area');
+      el.scrollTop = el.scrollHeight;
+    }
+
+    function renderPalette() {
+      const activeSec = QUESTIONS[currentIdx].section;
+      const grid = document.getElementById('palette-grid');
+      grid.innerHTML = '';
+
+      let cAns = 0, cNotAns = 0, cNotVis = 0, cMarked = 0, cAnsMarked = 0;
+
+      QUESTIONS.forEach((q, idx) => {
+        if (q.section !== activeSec) return;
+        const st = examState[idx].status;
+        if (st === 'answered') cAns++;
+        else if (st === 'not-answered') cNotAns++;
+        else if (st === 'not-visited') cNotVis++;
+        else if (st === 'marked') cMarked++;
+        else if (st === 'answered-marked') cAnsMarked++;
+
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.textContent = q.secNum;
+        btn.className = `palette-btn status-${st} ${idx === currentIdx ? 'active-q' : ''}`;
+        btn.onclick = () => renderQuestion(idx);
+        grid.appendChild(btn);
+      });
+
+      document.getElementById('count-answered').textContent = cAns;
+      document.getElementById('count-not-answered').textContent = cNotAns;
+      document.getElementById('count-not-visited').textContent = cNotVis;
+      document.getElementById('count-marked').textContent = cMarked;
+      document.getElementById('count-answered-marked').textContent = cAnsMarked;
+    }
+
+    // =========================================================================
+    // 4. FINAL SUBMISSION: OFFICIAL CANDIDATE RESPONSE SHEET GENERATOR
+    // =========================================================================
+    function openModal(id) { document.getElementById(id).classList.remove('hidden'); }
+    function closeModal(id) { document.getElementById(id).classList.add('hidden'); }
+
+    function openQuestionPaperModal() {
+      const container = document.getElementById('full-paper-container');
+      container.innerHTML = QUESTIONS.map((q) => `
+        <div class="border-b border-gray-300 pb-3">
+          <div class="font-bold text-xs text-[#0b2545] mb-1">
+            Paper Q.${q.paperNum} (${q.type} | +${q.marks} / -${q.neg === 0 ? '0' : Number(q.neg.toFixed(2))})
+          </div>
+          <div class="text-sm whitespace-pre-line">${escapeHtmlText(q.text)}</div>
+          ${q.cropDataUrl ? `<img src="${q.cropDataUrl}" class="max-h-40 my-2 border border-gray-300" />` : ''}
+          ${q.type !== 'NAT' ? `<div class="mt-1 pl-4 text-xs text-gray-700">${q.options.map((o, i) => `(${['A','B','C','D'][i]}) ${escapeHtmlText(o)}`).join(' &nbsp;|&nbsp; ')}</div>` : ''}
+        </div>
+      `).join('');
+      openModal('modal-question-paper');
+    }
+
+    function openSubmitConfirmModal() {
+      const hasGA = QUESTIONS.some((q) => q.section === 'GA');
+      const sections = hasGA
+        ? [{ code: 'GA', name: 'General Aptitude' }, { code: 'SUB', name: 'Technical / Core Subject' }]
+        : [{ code: 'SUB', name: 'Technical / Core Subject' }];
+
+      const tbody = document.getElementById('submit-summary-tbody');
+      tbody.innerHTML = sections.map((sec) => {
+        const qs = QUESTIONS.map((q, idx) => ({ q, st: examState[idx].status })).filter((x) => x.q.section === sec.code);
+        const ans = qs.filter((x) => x.st === 'answered' || x.st === 'answered-marked').length;
+        const notAns = qs.filter((x) => x.st === 'not-answered').length;
+        const marked = qs.filter((x) => x.st === 'marked' || x.st === 'answered-marked').length;
+        const notVis = qs.filter((x) => x.st === 'not-visited').length;
+        return `
+          <tr>
+            <td class="border border-gray-400 p-1.5 text-left font-bold">${sec.name}</td>
+            <td class="border border-gray-400 p-1.5">${qs.length}</td>
+            <td class="border border-gray-400 p-1.5 text-green-700 font-bold">${ans}</td>
+            <td class="border border-gray-400 p-1.5 text-red-600 font-bold">${notAns}</td>
+            <td class="border border-gray-400 p-1.5 text-purple-700 font-bold">${marked}</td>
+            <td class="border border-gray-400 p-1.5">${notVis}</td>
+          </tr>
+        `;
+      }).join('');
+      openModal('modal-submit-confirm');
+    }
+
+    function finalizeExam() {
+      if (timerInterval) clearInterval(timerInterval);
+      closeModal('modal-submit-confirm');
+      goToScreen('screen-response-sheet');
+
+      const paperTitle = document.getElementById('cfg-paper-title').value.trim() || 'Converted Practice Paper';
+      document.getElementById('resp-sheet-title').textContent = `${paperTitle} — Candidate Response Sheet`;
+
+      const totalQ = QUESTIONS.length;
+      const answeredCount = QUESTIONS.filter((_, idx) => hasValidResponse(idx)).length;
+      const markedCount = examState.filter((s) => s.status === 'marked' || s.status === 'answered-marked').length;
+      const notAnsweredCount = totalQ - answeredCount;
+
+      document.getElementById('resp-summary-bar').innerHTML = `
+        <div class="p-3 border-r border-gray-300">
+          <div class="text-gray-500 font-bold uppercase">Total Questions</div>
+          <div class="text-lg font-extrabold text-[#0b2545] mt-0.5">${totalQ}</div>
+        </div>
+        <div class="p-3 border-r border-gray-300">
+          <div class="text-gray-500 font-bold uppercase">Answered</div>
+          <div class="text-lg font-extrabold text-green-700 mt-0.5">${answeredCount}</div>
+        </div>
+        <div class="p-3 border-r border-gray-300">
+          <div class="text-gray-500 font-bold uppercase">Not Answered</div>
+          <div class="text-lg font-extrabold text-red-600 mt-0.5">${notAnsweredCount}</div>
+        </div>
+        <div class="p-3 border-r border-gray-300">
+          <div class="text-gray-500 font-bold uppercase">Marked for Review</div>
+          <div class="text-lg font-extrabold text-purple-700 mt-0.5">${markedCount}</div>
+        </div>
+        <div class="p-3">
+          <div class="text-gray-500 font-bold uppercase">Completion Rate</div>
+          <div class="text-lg font-extrabold text-gray-800 mt-0.5">${totalQ > 0 ? ((answeredCount / totalQ) * 100).toFixed(1) : 0}%</div>
+        </div>
+      `;
+
+      renderResponseSheetList('ALL');
+    }
+
+    function renderResponseSheetList(filterMode) {
+      const container = document.getElementById('response-sheet-body');
+      const letters = ['A', 'B', 'C', 'D'];
+
+      const items = QUESTIONS.map((q, idx) => ({
+        q,
+        st: examState[idx],
+        attempted: hasValidResponse(idx)
+      })).filter(({ st, attempted }) => {
+        if (filterMode === 'ANSWERED') return attempted;
+        if (filterMode === 'UNANSWERED') return !attempted;
+        if (filterMode === 'MARKED') return st.status === 'marked' || st.status === 'answered-marked';
+        return true;
+      });
+
+      container.innerHTML = items.map(({ q, st, attempted }) => {
+        const chosenText = !attempted
+          ? 'Not Answered'
+          : Array.isArray(st.response) ? st.response.join(', ') : st.response;
+
+        const statusLabel = st.status === 'answered'
+          ? 'Answered'
+          : st.status === 'answered-marked'
+            ? 'Answered & Marked for Review'
+            : st.status === 'marked'
+              ? 'Marked for Review (Not Answered)'
+              : 'Not Answered';
+
+        // Exact Question Paper Layout + Highlighted Selected Option Box on Right (TCS iON Response Sheet Style)
+        let optionsHtml = '';
+        if (q.type === 'MCQ' || q.type === 'MSQ') {
+          optionsHtml = `<div class="mt-3 space-y-1.5">` + q.options.map((opt, oIdx) => {
+            const ltr = letters[oIdx];
+            const isSelected = q.type === 'MCQ'
+              ? st.response === ltr
+              : (Array.isArray(st.response) && st.response.includes(ltr));
+
+            return `
+              <div class="flex items-start gap-2.5 px-3 py-1.5 rounded-xs border ${isSelected ? 'border-green-600 bg-green-50 font-bold text-green-950' : 'border-gray-200 bg-white text-gray-800'}">
+                <span class="font-mono text-xs mt-0.5">${isSelected ? '[&#10003;]' : '[ &nbsp; ]'}</span>
+                <span class="font-bold text-xs mt-0.5">(${ltr})</span>
+                <span class="text-sm flex-1">${escapeHtmlText(opt)}</span>
+                ${isSelected ? `<span class="text-[11px] bg-green-700 text-white px-2 py-0.5 rounded-xs font-bold">SELECTED</span>` : ''}
+              </div>`;
+          }).join('') + `</div>`;
+        } else {
+          optionsHtml = `
+            <div class="mt-3 inline-block border ${attempted ? 'border-green-600 bg-green-50' : 'border-gray-300 bg-gray-50'} px-4 py-2 rounded-xs text-xs">
+              <span class="font-bold text-gray-700">Entered Numerical Value:</span>
+              <span class="font-mono font-bold text-sm ml-2 ${attempted ? 'text-green-800' : 'text-gray-500'}">${escapeHtmlText(chosenText)}</span>
+            </div>`;
+        }
+
+        return `
+          <div class="response-card border border-gray-300 rounded-xs p-4 bg-white">
+            <div class="flex flex-col md:flex-row justify-between gap-4">
+              <!-- Left: Original Question Text + Cropped Diagram + Options -->
+              <div class="flex-1">
+                <div class="font-bold text-sm text-[#0b2545] border-b border-gray-200 pb-1.5 mb-2.5">
+                  Q.${q.paperNum} &nbsp;<span class="text-xs font-normal text-gray-600">(${q.section === 'GA' ? 'General Aptitude' : 'Subject Section'} #${q.secNum} &bull; ${q.marks} Mark${q.marks > 1 ? 's' : ''})</span>
+                </div>
+                <div class="text-sm text-black whitespace-pre-line leading-relaxed">${escapeHtmlText(q.text)}</div>
+                ${q.cropDataUrl ? `
+                  <div class="my-3 pdf-figure-frame">
+                    <img src="${q.cropDataUrl}" alt="Q.${q.paperNum} Diagram" />
+                  </div>` : ''}
+                ${optionsHtml}
+              </div>
+
+              <!-- Right: Official TCS iON Response Metadata Box -->
+              <div class="md:w-60 bg-gray-50 border border-gray-300 p-3 rounded-xs text-xs space-y-1.5 flex-shrink-0 self-start">
+                <div><span class="text-gray-600">Question Type :</span> <strong>${q.type}</strong></div>
+                <div><span class="text-gray-600">Question ID :</span> <strong class="font-mono">QP2027_${String(q.paperNum).padStart(3, '0')}</strong></div>
+                <div><span class="text-gray-600">Status :</span> <strong class="${attempted ? 'text-green-700' : 'text-red-600'}">${statusLabel}</strong></div>
+                <div class="pt-1 border-t border-gray-200">
+                  <span class="text-gray-600">Chosen Option / Answer :</span>
+                  <div class="mt-0.5 font-mono font-bold text-sm ${attempted ? 'text-[#0b2545]' : 'text-gray-400'}">${escapeHtmlText(chosenText)}</div>
+                </div>
+              </div>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    // =========================================================================
+    // 5. GATE SCIENTIFIC CALCULATOR ENGINE
+    // =========================================================================
+    let calcMode = 'DEG';
+    let calcMemory = 0;
+
+    function toggleCalculator() { document.getElementById('sci-calc-modal').classList.toggle('hidden'); }
+    function calcInput(token) {
+      const disp = document.getElementById('calc-display');
+      if (disp.value === '0' && token !== '.') disp.value = token;
+      else disp.value += token;
+    }
+    function calcClear() {
+      document.getElementById('calc-display').value = '0';
+      document.getElementById('calc-expr').value = '';
+    }
+    function calcBack() {
+      const disp = document.getElementById('calc-display');
+      disp.value = disp.value.length > 1 ? disp.value.slice(0, -1) : '0';
+    }
+    function calcConst(c) {
+      const val = c === 'PI' ? Math.PI : Math.E;
+      document.getElementById('calc-display').value = String(Number(val.toFixed(8)));
+    }
+    function calcFunc(fn) {
+      const disp = document.getElementById('calc-display');
+      const x = parseFloat(disp.value);
+      if (isNaN(x)) return;
+      const toRad = (deg) => (deg * Math.PI) / 180;
+      const fromRad = (rad) => (rad * 180) / Math.PI;
+      let res = 0;
+      switch (fn) {
+        case 'sin': res = calcMode === 'DEG' ? Math.sin(toRad(x)) : Math.sin(x); break;
+        case 'cos': res = calcMode === 'DEG' ? Math.cos(toRad(x)) : Math.cos(x); break;
+        case 'tan': res = calcMode === 'DEG' ? Math.tan(toRad(x)) : Math.tan(x); break;
+        case 'asin': res = calcMode === 'DEG' ? fromRad(Math.asin(x)) : Math.asin(x); break;
+        case 'acos': res = calcMode === 'DEG' ? fromRad(Math.acos(x)) : Math.acos(x); break;
+        case 'atan': res = calcMode === 'DEG' ? fromRad(Math.atan(x)) : Math.atan(x); break;
+        case 'ln': res = Math.log(x); break;
+        case 'log': res = Math.log10(x); break;
+        case 'exp': res = Math.exp(x); break;
+        case 'tenx': res = Math.pow(10, x); break;
+        case 'sqrt': res = Math.sqrt(x); break;
+        case 'sq': res = x * x; break;
+        case 'inv': res = 1 / x; break;
+      }
+      document.getElementById('calc-expr').value = `${fn}(${x})`;
+      disp.value = String(Number(res.toFixed(8)));
+    }
+    function calcEval() {
+      const disp = document.getElementById('calc-display');
+      try {
+        const expr = disp.value;
+        if (!/^[0-9+\-*/().eE\s]+$/.test(expr)) return;
+        const result = Function('"use strict";return (' + expr + ')')();
+        document.getElementById('calc-expr').value = expr + ' =';
+        disp.value = String(Number(result.toFixed(8)));
+      } catch (e) {
+        disp.value = 'Error';
+      }
+    }
+    function calcMem(op) {
+      const disp = document.getElementById('calc-display');
+      const val = parseFloat(disp.value) || 0;
+      if (op === 'MC') calcMemory = 0;
+      else if (op === 'MR') disp.value = String(calcMemory);
+      else if (op === 'MS') calcMemory = val;
+      else if (op === 'M+') calcMemory += val;
+      else if (op === 'M-') calcMemory -= val;
+      document.getElementById('calc-mem-ind').textContent = `M: ${Number(calcMemory.toFixed(6))}`;
+    }
+    (function makeCalcDraggable() {
+      const modal = document.getElementById('sci-calc-modal');
+      const header = document.getElementById('sci-calc-header');
+      let isDown = false, offsetX = 0, offsetY = 0;
+      header.addEventListener('mousedown', (e) => {
+        isDown = true;
+        offsetX = modal.offsetLeft - e.clientX;
+        offsetY = modal.offsetTop - e.clientY;
+      });
+      document.addEventListener('mouseup', () => { isDown = false; });
+      document.addEventListener('mousemove', (e) => {
+        if (!isDown) return;
+        modal.style.left = (e.clientX + offsetX) + 'px';
+        modal.style.top = (e.clientY + offsetY) + 'px';
+      });
+    })();
+  </script>
+</body>
+</html>
