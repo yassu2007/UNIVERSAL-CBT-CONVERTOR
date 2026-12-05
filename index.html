@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Universal Question Paper to CBT Converter — Developed by Yaswanth Kumar</title>
+  <title>Universal GATE Question Paper to CBT Converter — Developed by Yaswanth Kumar</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
   <style>
@@ -137,21 +137,21 @@
         </svg>
         <div class="leading-tight">
           <h1 class="text-[#7c1d1d] font-bold text-sm sm:text-lg tracking-wide uppercase">
-            GRADUATE APTITUDE TEST IN ENGINEERING 2027 &mdash; AUTO CBT CONVERTER
+            GRADUATE APTITUDE TEST IN ENGINEERING &mdash; CBT SIMULATOR
           </h1>
           <p class="text-[#222] font-bold text-[11px] tracking-wider">
-            Organizing Institute : <span class="uppercase">INDIAN INSTITUTE OF TECHNOLOGY MADRAS</span> &bull; <span class="text-[#0b2545]">Developed by Yaswanth Kumar</span>
+            TCS iON GATE Computer Based Test Interface &bull; <span class="text-[#0b2545]">Developed by Yaswanth Kumar</span>
           </p>
         </div>
       </div>
 
       <div class="flex items-center gap-3 text-xs">
         <div class="hidden sm:block text-right leading-tight">
-          <div class="font-bold text-[#0b2545]">Examinee: <span id="hdr-cand-name">Deva</span></div>
+          <div class="font-bold text-[#0b2545]">Candidate: <span id="hdr-cand-name">Deva</span></div>
           <div class="text-[11px] text-gray-600 font-mono">ID: DE027CBT01</div>
         </div>
         <button id="hdr-converter-btn" type="button" onclick="confirmBackToConverter()" class="hidden px-3 py-1.5 bg-[#0b2545] hover:bg-[#13315c] text-white font-bold text-xs rounded-sm cursor-pointer">
-          &larr; Upload Another PDF
+          &larr; Converter / Upload PDF
         </button>
       </div>
     </div>
@@ -163,24 +163,24 @@
   <section id="screen-converter" class="flex-1 overflow-y-auto bg-[#f4f6f9] p-4">
     <div class="max-w-7xl mx-auto space-y-4">
 
-      <!-- Step 1: Upload & Auto-Launch Control Bar -->
+      <!-- Step 1: Upload & GATE Paper Settings -->
       <div class="bg-white border border-gray-300 shadow-sm rounded-sm p-4">
         <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-4 border-b border-gray-200 pb-3">
           <div>
-            <span class="px-2 py-0.5 bg-[#0b2545] text-white text-[11px] font-bold uppercase rounded-sm">Automatic GATE Paper Analyzer</span>
-            <h2 class="text-base font-bold text-gray-900 mt-1">Upload Any GATE Question Paper PDF &mdash; Auto-Converts &amp; Launches CBT</h2>
+            <span class="px-2 py-0.5 bg-[#0b2545] text-white text-[11px] font-bold uppercase rounded-sm">GATE Paper Analyzer &amp; CBT Builder</span>
+            <h2 class="text-base font-bold text-gray-900 mt-1">Upload Any GATE Question Paper PDF &mdash; Auto-Detects Sections, Marks &amp; Diagrams</h2>
             <p class="text-xs text-gray-600">
-              Automatically analyzes GATE section headers, 1-mark &amp; 2-mark ranges, MCQ / MSQ / NAT types, negative marking rules, and crops exact original PDF images for every question and visual option (A), (B), (C), (D).
+              Automatically analyzes General Aptitude (GA) &amp; Core Subject sections, 1-mark &amp; 2-mark ranges, MCQ / MSQ / NAT question types, negative marking rules, and crops original PDF images.
             </p>
           </div>
 
           <div class="flex flex-wrap items-center gap-2">
-            <input id="qp-file-input" type="file" accept=".pdf,image/*" multiple class="hidden" onchange="handlePaperFileUpload(this.files)" />
+            <input id="qp-file-input" type="file" accept=".pdf,image/*" multiple class="hidden" onchange="handlePaperFileUpload(this.files); this.value='';" />
             <button type="button" onclick="document.getElementById('qp-file-input').click()" class="px-4 py-2.5 bg-[#0b2545] hover:bg-[#13315c] text-white font-bold text-xs rounded-sm border border-[#0b2545] cursor-pointer">
               + Upload GATE Question Paper (PDF / Images)
             </button>
             <button id="btn-launch-cbt" type="button" disabled onclick="launchConvertedCBT()" class="px-5 py-2.5 bg-gray-300 text-gray-500 font-bold text-xs rounded-sm cursor-not-allowed">
-              Enter CBT Exam &rarr;
+              Enter GATE CBT Exam &rarr;
             </button>
           </div>
         </div>
@@ -188,8 +188,12 @@
         <!-- Auto-Detected GATE Paper Metadata & Settings -->
         <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3 pt-3 text-xs">
           <div>
-            <label for="cfg-paper-title" class="block font-bold text-gray-700 mb-1">Detected Paper / Subject</label>
+            <label for="cfg-paper-title" class="block font-bold text-gray-700 mb-1">Paper Title</label>
             <input id="cfg-paper-title" type="text" value="GATE Practice Paper" class="w-full border border-gray-300 px-2.5 py-1.5 rounded-sm bg-white font-semibold" />
+          </div>
+          <div>
+            <label for="cfg-subject-name" class="block font-bold text-gray-700 mb-1">Subject Section Name</label>
+            <input id="cfg-subject-name" type="text" value="Core Subject" oninput="updateSubjectNameMeta(this.value)" class="w-full border border-gray-300 px-2.5 py-1.5 rounded-sm bg-white font-semibold" />
           </div>
           <div>
             <label for="cfg-candidate-name" class="block font-bold text-gray-700 mb-1">Candidate Name</label>
@@ -200,17 +204,22 @@
             <input id="cfg-duration" type="number" min="5" max="300" value="180" class="w-full border border-gray-300 px-2.5 py-1.5 rounded-sm bg-white" />
           </div>
           <div>
-            <label for="cfg-auto-launch" class="block font-bold text-gray-700 mb-1">Auto-Launch CBT After Upload</label>
+            <label for="cfg-auto-launch" class="block font-bold text-gray-700 mb-1">After PDF Analysis</label>
             <select id="cfg-auto-launch" class="w-full border border-gray-300 px-2.5 py-1.5 rounded-sm bg-white font-semibold">
-              <option value="YES" selected>Yes &mdash; Auto-Start CBT Immediately</option>
-              <option value="NO">No &mdash; Review Extracted Questions First</option>
+              <option value="NO" selected>Review Structure First (Recommended)</option>
+              <option value="YES">Auto-Start CBT Immediately</option>
             </select>
           </div>
-          <div>
-            <span class="block font-bold text-gray-700 mb-1">Analyzer Status</span>
-            <div id="converter-status" class="px-2.5 py-1.5 bg-gray-100 border border-gray-300 rounded-sm text-gray-700 font-semibold truncate">
-              Waiting for GATE PDF upload...
-            </div>
+        </div>
+
+        <div class="mt-3 flex flex-wrap items-center justify-between gap-2 text-xs">
+          <div id="converter-status" class="px-3 py-1.5 bg-gray-100 border border-gray-300 rounded-sm text-gray-700 font-semibold">
+            Waiting for GATE PDF upload...
+          </div>
+          <div id="workbench-quick-actions" class="hidden flex flex-wrap items-center gap-2">
+            <button type="button" onclick="applyStandardGate65Pattern()" class="px-2.5 py-1 bg-amber-50 hover:bg-amber-100 border border-amber-300 text-amber-900 font-bold rounded-sm cursor-pointer">
+              Apply Standard 65Q / 100M GATE Pattern
+            </button>
           </div>
         </div>
 
@@ -220,11 +229,11 @@
 
       <!-- Step 2: Two-Column Workbench -->
       <div id="workbench-area" class="hidden grid grid-cols-1 lg:grid-cols-12 gap-4">
-        <div class="lg:col-span-7 bg-white border border-gray-300 shadow-sm rounded-sm flex flex-col max-h-[72vh]">
+        <div class="lg:col-span-7 bg-white border border-gray-300 shadow-sm rounded-sm flex flex-col max-h-[70vh]">
           <div class="bg-[#e9eef5] border-b border-gray-300 px-3 py-2 flex flex-wrap items-center justify-between gap-2">
             <div>
               <span class="font-bold text-xs text-[#0b2545]">Extracted GATE Questions (<span id="parsed-q-count">0</span>)</span>
-              <span class="text-[11px] text-gray-600 ml-2">Select any question to refine its question image or option (A)&ndash;(D) images</span>
+              <span class="text-[11px] text-gray-600 ml-2">Verify section, type, marks, or click to crop from PDF</span>
             </div>
             <button type="button" onclick="addBlankQuestion()" class="px-2.5 py-1 bg-[#0b2545] hover:bg-[#13315c] text-white text-[11px] font-bold rounded-sm cursor-pointer">
               + Add Question
@@ -233,7 +242,7 @@
           <div id="extracted-q-list" class="flex-1 overflow-y-auto p-3 space-y-3"></div>
         </div>
 
-        <div class="lg:col-span-5 bg-white border border-gray-300 shadow-sm rounded-sm flex flex-col max-h-[72vh]">
+        <div class="lg:col-span-5 bg-white border border-gray-300 shadow-sm rounded-sm flex flex-col max-h-[70vh]">
           <div class="bg-[#e9eef5] border-b border-gray-300 px-3 py-2 flex flex-wrap items-center justify-between gap-2">
             <span class="font-bold text-xs text-[#0b2545]">PDF Page &amp; Precision Image Cropper</span>
             <div class="flex items-center gap-1.5 text-xs">
@@ -267,7 +276,7 @@
       <div id="empty-dropzone" onclick="document.getElementById('qp-file-input').click()" class="bg-white border-2 border-dashed border-gray-400 hover:border-[#0b2545] rounded-sm p-12 text-center cursor-pointer transition">
         <div class="text-lg font-bold text-[#0b2545]">Click Here or Drop Any GATE Question Paper PDF</div>
         <p class="text-xs text-gray-600 mt-1 max-w-2xl mx-auto">
-          Automatically detects General Aptitude &amp; Core Subject sections, 1-mark &amp; 2-mark rules, MCQ / MSQ / NAT question types, crops original PDF images for every question and visual option (A)&ndash;(D), and launches directly into the GATE 2027 TCS iON CBT interface.
+          Supports official GATE PDFs (both continuous Q.1&ndash;Q.65 and split GA Q.1&ndash;Q.10 + Core Q.1&ndash;Q.55 formats), 1-column &amp; 2-column layouts, MCQ / MSQ / NAT detection, exact GATE marking rules, and authentic TCS iON CBT testing.
         </p>
       </div>
     </div>
@@ -291,7 +300,7 @@
           <div class="text-sm text-gray-100">Candidate Name :</div>
           <div id="login-cand-name" class="text-2xl sm:text-3xl font-normal text-[#ffff00] leading-tight my-0.5">Deva</div>
           <div class="text-xs sm:text-sm text-gray-100 mt-0.5">
-            Subject : <span id="login-subject-label" class="text-[#ffff00]">Custom Practice Paper</span>
+            Subject : <span id="login-subject-label" class="text-[#ffff00]">GATE Practice Paper</span>
           </div>
         </div>
         <div class="w-28 sm:w-32 bg-[#f5f5f5] border-l border-gray-400 flex items-center justify-center p-2">
@@ -306,16 +315,16 @@
     <div class="flex-1 flex items-center justify-center p-4">
       <div class="w-full max-w-[410px] border border-[#cccccc] rounded bg-[#f5f5f5] shadow-sm overflow-hidden">
         <div class="bg-[#dddddd] px-4 py-2.5 border-b border-[#cccccc] font-bold text-[#333333] text-sm flex justify-between items-center">
-          <span>Candidate Login</span>
+          <span>Login</span>
           <button type="button" onclick="confirmBackToConverter()" class="text-xs text-[#0b2545] underline font-semibold cursor-pointer">&larr; Back to Converter</button>
         </div>
         <div class="p-6 space-y-4">
           <div class="flex items-stretch">
-            <div class="w-10 bg-[#e6e6e6] border border-r-0 border-[#cccccc] flex items-center justify-center rounded-l text-xs font-bold text-gray-700">ID</div>
+            <div class="w-10 bg-[#e6e6e6] border border-r-0 border-[#cccccc] flex items-center justify-center rounded-l text-xs font-bold text-gray-700">&#128100;</div>
             <input type="text" value="DE027CBT01" readonly class="flex-1 border border-[#cccccc] px-3 py-2 text-sm text-gray-700 bg-[#f9f9f9]" />
           </div>
           <div class="flex items-stretch">
-            <div class="w-10 bg-[#e6e6e6] border border-r-0 border-[#cccccc] flex items-center justify-center rounded-l text-xs font-bold text-gray-700">PW</div>
+            <div class="w-10 bg-[#e6e6e6] border border-r-0 border-[#cccccc] flex items-center justify-center rounded-l text-xs font-bold text-gray-700">&#128274;</div>
             <input type="password" value="12345" readonly class="flex-1 border border-[#cccccc] px-3 py-2 text-sm text-gray-700 bg-[#f9f9f9]" />
           </div>
           <div class="pt-2">
@@ -328,12 +337,12 @@
     </div>
 
     <footer class="w-full bg-[#4a607a] text-white text-center text-xs py-1 flex-shrink-0">
-      Question Paper to CBT Converter &bull; Developed by Yaswanth Kumar &bull; Version 17.07.00
+      Version 17.07.00 &bull; Question Paper to GATE CBT Converter &bull; Developed by Yaswanth Kumar
     </footer>
   </section>
 
   <!-- ========================================================= -->
-  <!-- SCREEN 2: GENERAL INSTRUCTIONS                            -->
+  <!-- SCREEN 2: OFFICIAL GATE GENERAL INSTRUCTIONS              -->
   <!-- ========================================================= -->
   <section id="screen-instructions" class="hidden flex-1 flex flex-col overflow-hidden bg-white no-select">
     <div class="flex-1 flex overflow-hidden">
@@ -341,14 +350,14 @@
         <div class="bg-[#bce8f1] px-4 py-2 text-[#333333] font-bold text-lg border-b border-[#a6d8e3] flex-shrink-0">
           Instructions
         </div>
-        <div class="flex-1 overflow-y-auto p-6 text-[13.5px] leading-relaxed text-black">
+        <div id="general-instructions-content" class="flex-1 overflow-y-auto p-6 text-[13.5px] leading-relaxed text-black">
           <h2 class="text-center font-bold text-base mb-4">General Instructions</h2>
-          <p class="font-bold mb-3">Please read the following carefully.</p>
+          <p class="font-bold mb-3">Please read the instructions carefully.</p>
           <ol class="list-decimal pl-5 space-y-2.5">
-            <li>Total duration of this converted CBT examination is <strong id="inst-duration">180</strong> minutes.</li>
-            <li>When the timer reaches zero, the examination will end automatically and generate your complete Response Sheet.</li>
+            <li>Total duration of GATE examination is <strong id="inst-duration">180</strong> minutes.</li>
+            <li>The clock will be set at the server. The countdown timer in the top right corner of screen will display the remaining time available for you to complete the examination. When the timer reaches zero, the examination will end by itself. You will not be required to end or submit your examination.</li>
             <li>
-              The Question Palette on the right shows the status of each question:
+              The Question Palette displayed on the right side of screen will show the status of each question using one of the following symbols:
               <table class="border-collapse border border-black mt-2 mb-3 text-xs sm:text-sm">
                 <tr>
                   <td class="border border-black p-2 text-center w-14"><span class="legend-icon status-not-visited">1</span></td>
@@ -364,16 +373,38 @@
                 </tr>
                 <tr>
                   <td class="border border-black p-2 text-center"><span class="legend-icon status-marked">4</span></td>
-                  <td class="border border-black px-3 py-1.5">You have NOT answered the question but marked it for review.</td>
+                  <td class="border border-black px-3 py-1.5">You have NOT answered the question, but have marked the question for review.</td>
                 </tr>
                 <tr>
                   <td class="border border-black p-2 text-center"><span class="legend-icon status-answered-marked">5</span></td>
-                  <td class="border border-black px-3 py-1.5">You have answered the question and marked it for review. <strong>This will also be evaluated.</strong></td>
+                  <td class="border border-black px-3 py-1.5">You have answered the question, but marked it for review. <strong>This will be evaluated.</strong></td>
                 </tr>
               </table>
+              <p class="text-xs italic text-gray-800">The <strong>Marked for Review</strong> status for a question simply indicates that you would like to look at that question again.</p>
             </li>
-            <li>Click <strong>Save &amp; Next</strong> to save your response and move to the next question.</li>
-            <li>After submitting, you will receive a complete <strong>Question Paper &amp; Selected Response Sheet</strong> showing all questions, cropped diagrams, and your chosen options.</li>
+            <li>
+              <strong>Navigating to a Question:</strong>
+              <ol class="list-[lower-alpha] pl-5 mt-1 space-y-1">
+                <li>Click on the question number in the Question Palette at the right of your screen to go to that numbered question directly. Note that using this option does NOT save your answer to the current question.</li>
+                <li>Click on <strong>Save &amp; Next</strong> to save your answer for the current question and then go to the next question.</li>
+                <li>Click on <strong>Mark for Review &amp; Next</strong> to save your answer for the current question, mark it for review, and then go to the next question.</li>
+              </ol>
+            </li>
+            <li>
+              <strong>Answering a Question:</strong>
+              <ol class="list-[lower-alpha] pl-5 mt-1 space-y-1">
+                <li><strong>Procedure for answering a Multiple Choice Question (MCQ):</strong> Select one of the four choices (A, B, C, D) by clicking the radio button. To deselect, click <strong>Clear Response</strong>.</li>
+                <li><strong>Procedure for answering a Multiple Select Question (MSQ):</strong> Select one or more than one choice(s) by clicking the checkboxes. Click again to deselect a choice, or click <strong>Clear Response</strong> to clear all choices.</li>
+                <li><strong>Procedure for answering a Numerical Answer Type (NAT) question:</strong> Enter the numerical answer using the virtual numeric keypad displayed on screen.</li>
+              </ol>
+            </li>
+            <li>
+              <strong>Navigating through sections:</strong>
+              <ol class="list-[lower-alpha] pl-5 mt-1 space-y-1">
+                <li>Sections in this question paper are displayed on the top bar of the screen. Questions in a section can be viewed by clicking on the section name.</li>
+                <li>You can shuffle between sections and questions anytime during the examination as per your convenience.</li>
+              </ol>
+            </li>
           </ol>
         </div>
         <div class="border-t border-gray-300 px-6 py-3 bg-white flex justify-between flex-shrink-0">
@@ -398,12 +429,12 @@
       </div>
     </div>
     <footer class="w-full bg-[#4a607a] text-white text-center text-xs py-1 flex-shrink-0">
-      Question Paper to CBT Converter &bull; Developed by Yaswanth Kumar
+      Version 17.07.00 &bull; Question Paper to GATE CBT Converter &bull; Developed by Yaswanth Kumar
     </footer>
   </section>
 
   <!-- ========================================================= -->
-  <!-- SCREEN 3: PAPER-SPECIFIC INSTRUCTIONS                     -->
+  <!-- SCREEN 3: OFFICIAL GATE PAPER-SPECIFIC INSTRUCTIONS       -->
   <!-- ========================================================= -->
   <section id="screen-paper-instructions" class="hidden flex-1 flex flex-col overflow-hidden bg-white no-select">
     <div class="flex-1 flex overflow-hidden">
@@ -411,29 +442,34 @@
         <div class="bg-[#bce8f1] px-4 py-2 text-[#333333] font-bold text-lg border-b border-[#a6d8e3] flex-shrink-0">
           Other Important Instructions
         </div>
-        <div class="flex-1 overflow-y-auto p-6 text-sm text-black">
+        <div id="paper-instructions-content" class="flex-1 overflow-y-auto p-6 text-sm text-black">
           <h2 class="text-center font-bold text-base mb-4">Paper-specific instructions</h2>
-          <p class="font-bold mb-3">Please read the following carefully.</p>
+          <p class="font-bold mb-3">Read the following instructions carefully.</p>
           <p id="paper-spec-summary" class="mb-4 max-w-2xl leading-relaxed"></p>
-          <table class="border-collapse border border-black text-sm mb-4 w-full max-w-lg">
+          <table class="border-collapse border border-black text-sm mb-4 w-full max-w-xl">
             <thead>
-              <tr class="bg-gray-50">
-                <th class="border border-black px-4 py-2 font-bold">Section</th>
-                <th class="border border-black px-4 py-2 font-bold">1-mark<br/>questions</th>
-                <th class="border border-black px-4 py-2 font-bold">2-mark<br/>questions</th>
-                <th class="border border-black px-4 py-2 font-bold">Total Marks</th>
+              <tr class="bg-gray-100">
+                <th class="border border-black px-4 py-2 font-bold text-left">Section</th>
+                <th class="border border-black px-4 py-2 font-bold text-center">1-mark<br/>questions</th>
+                <th class="border border-black px-4 py-2 font-bold text-center">2-mark<br/>questions</th>
+                <th class="border border-black px-4 py-2 font-bold text-center">Total Marks</th>
               </tr>
             </thead>
             <tbody id="paper-spec-tbody"></tbody>
           </table>
-          <p class="mb-2">The 1-mark questions are followed by the 2-mark questions in each section.</p>
-          <p class="text-xs text-gray-700">Negative marking applies ONLY to MCQs (&minus;1/3 for 1-mark MCQ, &minus;2/3 for 2-mark MCQ). Zero negative marking for MSQ and NAT questions.</p>
+          <ul class="list-disc pl-5 space-y-1.5 text-[13.5px] max-w-3xl leading-relaxed">
+            <li>The 1-mark questions are followed by the 2-mark questions in each section.</li>
+            <li><strong>Multiple Choice Questions (MCQ):</strong> Each MCQ has four choices (A), (B), (C) and (D), of which only <strong>ONE</strong> is correct. Negative marking applies for wrong answers: <strong>1/3 mark</strong> will be deducted for a wrong 1-mark MCQ, and <strong>2/3 mark</strong> will be deducted for a wrong 2-mark MCQ.</li>
+            <li><strong>Multiple Select Questions (MSQ):</strong> Each MSQ has four choices (A), (B), (C) and (D), of which <strong>ONE or MORE than one</strong> choice(s) are correct. There is <strong>NO negative marking</strong> and <strong>NO partial marking</strong> for MSQ questions.</li>
+            <li><strong>Numerical Answer Type (NAT):</strong> The answer is a real number (integer or decimal) to be entered using the on-screen virtual keypad. There is <strong>NO negative marking</strong> for NAT questions.</li>
+            <li>An on-screen <strong>Scientific Calculator</strong> is provided in the top bar for all numerical calculations.</li>
+          </ul>
         </div>
         <div class="border-t border-gray-300 px-6 py-3 bg-white flex-shrink-0">
           <label class="flex items-start gap-2.5 text-xs text-black cursor-pointer mb-4">
             <input id="agree-checkbox" type="checkbox" onchange="toggleBeginButton()" class="mt-0.5 w-4 h-4 accent-[#0078d7]" />
             <span>
-              I have read and understood the instructions. All computer hardware allotted to me are in proper working condition. I declare that I am not in possession of/not wearing/not carrying any prohibited gadget like mobile phone, Bluetooth devices etc/any prohibited material with me into the Examination Hall.
+              I have read and understood the instructions. All computer hardware allotted to me are in proper working condition. I declare that I am not in possession of / not wearing / not carrying any prohibited gadget like mobile phone, Bluetooth devices etc. / any prohibited material with me into the Examination Hall. I agree that in case of not adhering to the instructions, I shall be liable to be debarred from this Test and/or to disciplinary action, which may include ban from future Tests / Examinations.
             </span>
           </label>
           <div class="flex items-center justify-between">
@@ -459,20 +495,24 @@
       </div>
     </div>
     <footer class="w-full bg-[#4a607a] text-white text-center text-xs py-1 flex-shrink-0">
-      Question Paper to CBT Converter &bull; Developed by Yaswanth Kumar
+      Version 17.07.00 &bull; Question Paper to GATE CBT Converter &bull; Developed by Yaswanth Kumar
     </footer>
   </section>
 
   <!-- ========================================================= -->
-  <!-- SCREEN 4: MAIN TCS iON CBT EXAM INTERFACE                 -->
+  <!-- SCREEN 4: MAIN TCS iON GATE CBT EXAM INTERFACE            -->
   <!-- ========================================================= -->
   <section id="screen-exam" class="hidden flex-1 flex flex-col overflow-hidden bg-white no-select">
     <div class="w-full bg-[#333333] text-white px-3 py-1 flex items-center justify-between text-xs flex-shrink-0">
-      <div id="exam-top-paper-title" class="font-bold text-[#ffeb3b]">Converted CBT Mock Examination</div>
+      <div id="exam-top-paper-title" class="font-bold text-[#ffeb3b]">GATE Mock Examination</div>
       <div class="flex items-center gap-4">
         <button type="button" onclick="openQuestionPaperModal()" class="flex items-center gap-1 hover:text-yellow-300 cursor-pointer">
           <span class="w-4 h-4 rounded-full bg-[#52c41a] text-white inline-flex items-center justify-center font-bold text-[10px]">&#9776;</span>
           <span>Question Paper</span>
+        </button>
+        <button type="button" onclick="openInstructionsModal()" class="flex items-center gap-1 hover:text-yellow-300 cursor-pointer">
+          <span class="w-4 h-4 rounded-full bg-[#2998e2] text-white inline-flex items-center justify-center font-serif italic font-bold text-[10px]">i</span>
+          <span>Instructions</span>
         </button>
       </div>
     </div>
@@ -482,8 +522,8 @@
       <div class="flex-1 flex flex-col overflow-hidden border-r border-gray-400">
         <div class="bg-[#f2f2f2] border-b border-gray-300 px-3 py-1.5 flex flex-wrap items-center justify-between gap-2 flex-shrink-0">
           <div class="bg-[#2998e2] text-white text-xs font-bold px-3 py-1 rounded flex items-center gap-1.5 shadow-sm">
-            <span id="exam-pill-title">Converted Question Paper</span>
-            <span class="w-4 h-4 rounded-full bg-white text-[#2998e2] inline-flex items-center justify-center font-serif italic font-bold text-[11px]">i</span>
+            <span id="exam-pill-title">GATE Question Paper</span>
+            <button type="button" onclick="openInstructionsModal()" title="View Paper Instructions" class="w-4 h-4 rounded-full bg-white text-[#2998e2] inline-flex items-center justify-center font-serif italic font-bold text-[11px] cursor-pointer">i</button>
           </div>
 
           <div class="flex items-center gap-4">
@@ -501,9 +541,11 @@
           <span class="text-xs text-gray-600 mr-2 font-semibold">Sections</span>
           <button id="tab-GA" type="button" onclick="switchSection('GA')" class="px-3 py-1.5 text-xs font-bold rounded-t border border-b-0 border-gray-300 bg-[#2998e2] text-white flex items-center gap-1.5 cursor-pointer">
             <span>General Aptitude</span>
+            <span id="tab-GA-count" class="text-[10px] opacity-90"></span>
           </button>
           <button id="tab-SUB" type="button" onclick="switchSection('SUB')" class="px-3 py-1.5 text-xs font-bold rounded-t border border-b-0 border-gray-300 bg-white text-[#2998e2] flex items-center gap-1.5 cursor-pointer">
-            <span id="tab-SUB-label">Technical / Core Subject</span>
+            <span id="tab-SUB-label">Core Subject</span>
+            <span id="tab-SUB-count" class="text-[10px] opacity-90"></span>
           </button>
         </div>
 
@@ -525,7 +567,7 @@
                 Question No. <span id="q-display-num">1</span>
                 <span id="q-paper-ref" class="ml-2 text-xs font-normal text-gray-500">(Paper Q.1)</span>
               </div>
-              <button type="button" onclick="scrollQuestionBottom()" title="Scroll to bottom" class="w-6 h-6 rounded-full bg-[#2998e2] text-white flex items-center justify-center text-xs font-bold cursor-pointer">
+              <button type="button" onclick="scrollQuestionBottom()" title="Scroll down" class="w-6 h-6 rounded-full bg-[#2998e2] text-white flex items-center justify-center text-xs font-bold cursor-pointer">
                 &#8595;
               </button>
             </div>
@@ -608,7 +650,7 @@
     </div>
 
     <footer class="w-full bg-[#4a607a] text-white text-center text-xs py-1 flex-shrink-0">
-      Question Paper to CBT Converter &bull; Developed by Yaswanth Kumar
+      Version 17.07.00 &bull; Question Paper to GATE CBT Converter &bull; Developed by Yaswanth Kumar
     </footer>
   </section>
 
@@ -617,14 +659,13 @@
   <!-- ========================================================= -->
   <section id="screen-response-sheet" class="hidden flex-1 overflow-y-auto bg-[#eef1f5] p-4 sm:p-6">
     <div class="max-w-5xl mx-auto bg-white border border-gray-400 shadow-sm overflow-hidden rounded-sm">
-      <!-- Institutional Response Sheet Header -->
       <div class="bg-[#0b2545] text-white px-6 py-4 border-b-4 border-[#c59b27] flex flex-wrap items-center justify-between gap-4">
         <div>
-          <div class="text-[11px] uppercase tracking-widest text-amber-300 font-bold">Official CBT Candidate Response Sheet</div>
+          <div class="text-[11px] uppercase tracking-widest text-amber-300 font-bold">Official GATE CBT Candidate Response Sheet</div>
           <h2 id="resp-sheet-title" class="text-lg sm:text-xl font-bold mt-0.5">Converted Question Paper &mdash; Recorded Responses</h2>
           <p class="text-xs text-gray-200 mt-1">
             Candidate Name: <strong id="resp-cand-name">Deva</strong> &nbsp;|&nbsp; Roll No: <span class="font-mono">DE027CBT01</span>
-            &nbsp;|&nbsp; Time Taken: <strong id="resp-time-taken">00:00</strong>
+            &nbsp;|&nbsp; Time Taken: <strong id="resp-time-taken">00m 00s</strong>
             &nbsp;|&nbsp; <span class="text-amber-200">Developed by Yaswanth Kumar</span>
           </p>
         </div>
@@ -642,10 +683,8 @@
         </div>
       </div>
 
-      <!-- Attempt Statistics Summary -->
       <div id="resp-summary-bar" class="grid grid-cols-2 sm:grid-cols-5 border-b border-gray-300 bg-gray-50 text-center text-xs"></div>
 
-      <!-- Filter Strip -->
       <div class="px-6 py-2.5 bg-white border-b border-gray-300 flex flex-wrap items-center justify-between gap-2 no-print">
         <span class="text-xs font-bold text-gray-700">Display Filter:</span>
         <div id="resp-filter-bar" class="flex flex-wrap gap-1.5 text-xs">
@@ -656,7 +695,6 @@
         </div>
       </div>
 
-      <!-- All Questions + Cropped Diagrams + Selected Options -->
       <div id="response-sheet-body" class="p-5 sm:p-6 space-y-5 bg-white"></div>
     </div>
   </section>
@@ -733,7 +771,7 @@
   </div>
 
   <!-- ========================================================= -->
-  <!-- MODALS: SUBMIT CONFIRMATION & FULL QUESTION PAPER         -->
+  <!-- MODALS: SUBMIT CONFIRMATION, FULL PAPER & INSTRUCTIONS    -->
   <!-- ========================================================= -->
   <div id="modal-submit-confirm" class="hidden fixed inset-0 bg-black/50 flex items-center justify-center p-4 z-50">
     <div class="bg-white border border-gray-400 rounded shadow-lg max-w-xl w-full overflow-hidden">
@@ -746,7 +784,7 @@
         <table class="w-full border-collapse border border-gray-400 text-center text-xs mb-4">
           <thead class="bg-gray-100">
             <tr>
-              <th class="border border-gray-400 p-1.5">Section Name</th>
+              <th class="border border-gray-400 p-1.5 text-left">Section Name</th>
               <th class="border border-gray-400 p-1.5">No. of Questions</th>
               <th class="border border-gray-400 p-1.5">Answered</th>
               <th class="border border-gray-400 p-1.5">Not Answered</th>
@@ -777,13 +815,59 @@
     </div>
   </div>
 
+  <div id="modal-instructions" class="hidden fixed inset-0 bg-black/50 flex items-center justify-center p-4 z-50">
+    <div class="bg-white border border-gray-400 rounded shadow-lg max-w-3xl w-full max-h-[88vh] flex flex-col">
+      <div class="bg-[#0b2545] text-white px-4 py-2 font-bold text-sm flex justify-between items-center">
+        <span>GATE Examination Instructions</span>
+        <button type="button" onclick="closeModal('modal-instructions')" class="text-white font-bold cursor-pointer">&times;</button>
+      </div>
+      <div id="modal-instructions-body" class="p-5 overflow-y-auto text-xs sm:text-sm space-y-4"></div>
+      <div class="p-2.5 border-t bg-gray-50 text-right">
+        <button type="button" onclick="closeModal('modal-instructions')" class="px-4 py-1 bg-[#0b2545] text-white text-xs font-bold rounded cursor-pointer">Close</button>
+      </div>
+    </div>
+  </div>
+
   <!-- ========================================================= -->
-  <!-- JAVASCRIPT: PDF PARSER, AUTO-DIAGRAM CROPPER & CBT ENGINE -->
+  <!-- JAVASCRIPT: GATE PDF PARSER, CROPPER & CBT ENGINE         -->
   <!-- ========================================================= -->
   <script>
     if (window.pdfjsLib) {
       pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
     }
+
+    const GATE_SUBJECT_CODES = {
+      CS: 'Computer Science and Information Technology (CS)',
+      DA: 'Data Science and Artificial Intelligence (DA)',
+      EC: 'Electronics and Communication Engineering (EC)',
+      EE: 'Electrical Engineering (EE)',
+      ME: 'Mechanical Engineering (ME)',
+      CE: 'Civil Engineering (CE)',
+      CH: 'Chemical Engineering (CH)',
+      IN: 'Instrumentation Engineering (IN)',
+      AE: 'Aerospace Engineering (AE)',
+      AG: 'Agricultural Engineering (AG)',
+      AR: 'Architecture and Planning (AR)',
+      BM: 'Biomedical Engineering (BM)',
+      BT: 'Biotechnology (BT)',
+      CY: 'Chemistry (CY)',
+      ES: 'Environmental Science and Engineering (ES)',
+      EY: 'Ecology and Evolution (EY)',
+      GE: 'Geomatics Engineering (GE)',
+      GG: 'Geology and Geophysics (GG)',
+      MA: 'Mathematics (MA)',
+      MN: 'Mining Engineering (MN)',
+      MT: 'Metallurgical Engineering (MT)',
+      NM: 'Naval Architecture and Marine Engineering (NM)',
+      PE: 'Petroleum Engineering (PE)',
+      PH: 'Physics (PH)',
+      PI: 'Production and Industrial Engineering (PI)',
+      ST: 'Statistics (ST)',
+      TF: 'Textile Engineering and Fibre Science (TF)',
+      XE: 'Engineering Sciences (XE)',
+      XH: 'Humanities and Social Sciences (XH)',
+      XL: 'Life Sciences (XL)'
+    };
 
     let loadedPdfDoc = null;
     let renderedPageCanvases = {};
@@ -794,7 +878,7 @@
     let QUESTIONS = [];
     let PAPER_META = {
       title: 'GATE Question Paper',
-      subjectName: 'Technical Subject',
+      subjectName: 'Core Subject',
       gaFirst: true,
       hasGA: true,
       totalMarks: 100
@@ -840,6 +924,7 @@
       if (e.key === 'Escape') {
         closeModal('modal-submit-confirm');
         closeModal('modal-question-paper');
+        closeModal('modal-instructions');
       }
     });
 
@@ -859,6 +944,11 @@
       });
     }
 
+    function updateSubjectNameMeta(val) {
+      PAPER_META.subjectName = val.trim() || 'Core Subject';
+      updateDetectedRulesBanner();
+    }
+
     // =========================================================================
     // 1. AUTOMATIC GATE RULE ANALYZER + QUESTION & OPTION IMAGE EXTRACTOR
     // =========================================================================
@@ -866,7 +956,7 @@
       if (!fileList || fileList.length === 0) return;
       const files = Array.from(fileList);
       const statusEl = document.getElementById('converter-status');
-      statusEl.textContent = 'Analyzing GATE paper rules & cropping images...';
+      statusEl.textContent = 'Analyzing GATE paper structure, marks & diagrams...';
 
       renderedPageCanvases = {};
       loadedPdfDoc = null;
@@ -911,13 +1001,15 @@
               cropDataUrl: url
             });
           }
+          const inferredSubject = detectSubjectFromTitle(baseTitle) || 'Core Subject';
           PAPER_META = {
             title: baseTitle,
-            subjectName: baseTitle,
+            subjectName: inferredSubject,
             gaFirst: true,
             hasGA: QUESTIONS.some((q) => q.section === 'GA'),
             totalMarks: QUESTIONS.reduce((s, q) => s + q.marks, 0)
           };
+          document.getElementById('cfg-subject-name').value = inferredSubject;
           statusEl.textContent = `Analyzed ${QUESTIONS.length} image question(s)`;
         }
       } catch (err) {
@@ -928,6 +1020,7 @@
 
       document.getElementById('empty-dropzone').classList.add('hidden');
       document.getElementById('workbench-area').classList.remove('hidden');
+      document.getElementById('workbench-quick-actions').classList.remove('hidden');
 
       updateDetectedRulesBanner();
 
@@ -948,6 +1041,15 @@
       }
     }
 
+    function detectSubjectFromTitle(str) {
+      const codeMatch = str.match(/(?:GATE[-_ ]*(?:20\d\d)?[-_ ]*|\b)(CS|DA|EC|EE|ME|CE|CH|IN|AE|AG|AR|BM|BT|CY|ES|EY|GE|GG|MA|MN|MT|NM|PE|PH|PI|ST|TF|XE|XH|XL)\b/i);
+      if (codeMatch) {
+        const code = codeMatch[1].toUpperCase();
+        if (GATE_SUBJECT_CODES[code]) return GATE_SUBJECT_CODES[code];
+      }
+      return null;
+    }
+
     function updateDetectedRulesBanner() {
       const rulesBar = document.getElementById('detected-rules-bar');
       if (QUESTIONS.length === 0) {
@@ -959,6 +1061,8 @@
 
       const gaQs = QUESTIONS.filter((q) => q.section === 'GA');
       const subQs = QUESTIONS.filter((q) => q.section === 'SUB');
+      const gaMarks = gaQs.reduce((s, q) => s + q.marks, 0);
+      const subMarks = subQs.reduce((s, q) => s + q.marks, 0);
       const mcqCount = QUESTIONS.filter((q) => q.type === 'MCQ').length;
       const msqCount = QUESTIONS.filter((q) => q.type === 'MSQ').length;
       const natCount = QUESTIONS.filter((q) => q.type === 'NAT').length;
@@ -967,12 +1071,33 @@
       rulesBar.innerHTML = `
         <div>
           <strong>Detected GATE Structure:</strong> ${QUESTIONS.length} Questions &bull; ${PAPER_META.totalMarks} Marks &bull;
-          GA: ${gaQs.length} Qs | Subject (${escapeHtmlText(PAPER_META.subjectName)}): ${subQs.length} Qs
+          GA: ${gaQs.length} Qs (${gaMarks}M) | ${escapeHtmlText(PAPER_META.subjectName)}: ${subQs.length} Qs (${subMarks}M)
         </div>
         <div class="font-mono font-bold">
           MCQ: ${mcqCount} | MSQ: ${msqCount} | NAT: ${natCount}
         </div>
       `;
+    }
+
+    function applyStandardGate65Pattern() {
+      if (QUESTIONS.length === 0) return;
+      let gaC = 0, subC = 0;
+      QUESTIONS.forEach((q, idx) => {
+        if (idx < 10 && QUESTIONS.length >= 20) {
+          q.section = 'GA';
+          gaC++;
+          q.secNum = gaC;
+          q.marks = gaC <= 5 ? 1 : 2;
+        } else {
+          q.section = 'SUB';
+          subC++;
+          q.secNum = subC;
+          q.marks = subC <= 25 ? 1 : 2;
+        }
+        q.neg = q.type === 'MCQ' ? (q.marks === 1 ? 1 / 3 : 2 / 3) : 0;
+      });
+      updateDetectedRulesBanner();
+      renderWorkbenchList();
     }
 
     function readFileAsDataURL(file) {
@@ -1028,19 +1153,22 @@
     async function parseGatePdfAutomatically(pdfDoc, baseTitle, statusEl) {
       const extracted = [];
       let currentQ = null;
-      let detectedSubject = baseTitle;
-      let gaStartNum = 1;
-      let gaEndNum = 10;
-      const detectedOneMarkRanges = [];
-      const detectedTwoMarkRanges = [];
+      let detectedSubject = detectSubjectFromTitle(baseTitle) || '';
       let currentSectionMode = 'GA';
       let currentSectionMarks = 1;
+      let sawGAHeader = false;
+      let sawSubHeader = false;
+      let sawSeparateSubNumbering = false;
 
-      const qStartRegex = /^(?:Q\.?\s*(?:No\.?)?\s*|Question\s*(?:Number)?\s*[:.]?\s*)(\d{1,3})\b[\s:.)-]*(.*)$/i;
+      // Ranges scoped by section so GA Q.1-10 and SUB Q.1-55 never collide
+      const markRulesBySection = { GA: [], SUB: [] };
+
+      const qStartExplicitRegex = /^(?:Q\.?\s*(?:No\.?)?\s*|Question\s*(?:Number|No\.?)?\s*[:.]?\s*)(\d{1,3})\b[\s:.)-]*(.*)$/i;
       const optStartRegex = /^\(([A-D])\)\s*(.*)$/;
-      const markRuleRegex = /Q\.?\s*(\d+)\s*[-–to]+\s*Q\.?\s*(\d+).*?\b(ONE|TWO|1|2)\s*marks?\b/i;
+      const markRuleRegex = /(?:Q\.?\s*(?:No\.?)?\s*)?(\d{1,3})\s*(?:-|–|—|to)\s*(?:Q\.?\s*(?:No\.?)?\s*)?(\d{1,3})\b.*?\b(?:carry|carries|are of|worth|for)?\s*(ONE|TWO|1|2)\s*marks?(?:\s*each)?/i;
+      const singleSectionMarkHeading = /^(?:Part\s+[A-Z]\s*[:\-]?\s*)?(ONE|TWO|1|2)\s*[-]?\s*marks?\s*questions\b/i;
 
-      function detectPageBordersAndSeparators(pageCanvas, pageWidth, pageHeight) {
+      function detectPageBorders(pageCanvas, pageWidth, pageHeight) {
         const ctx = pageCanvas.getContext('2d');
         const w = pageCanvas.width;
         const h = pageCanvas.height;
@@ -1054,10 +1182,10 @@
         };
 
         const hLines = [];
-        const minHRun = Math.floor(w * 0.22);
-        for (let y = Math.floor(h * 0.08); y < Math.floor(h * 0.94); y += 2) {
+        const minHRun = Math.floor(w * 0.20);
+        for (let y = Math.floor(h * 0.04); y < Math.floor(h * 0.96); y += 2) {
           let runStart = -1, runLen = 0;
-          for (let x = Math.floor(w * 0.04); x < Math.floor(w * 0.96); x++) {
+          for (let x = Math.floor(w * 0.03); x < Math.floor(w * 0.97); x++) {
             const dark = isDark(x, y) || isDark(x, y + 1);
             if (dark) {
               if (runStart === -1) runStart = x;
@@ -1088,24 +1216,43 @@
             }
           }
         }
-
         return { hLines };
       }
 
-      function isAnswerKeyOrNoiseLine(txt, yTop, pageHeight) {
+      function isNoiseLine(txt, yTop, pageHeight) {
         const s = txt.trim();
         if (!s) return true;
-        if (yTop < pageHeight * 0.072 || yTop > pageHeight * 0.948) return true;
-        if (/^(?:Page\s+\d+\s+of\s+\d+|Organizing Institute|GATE\s+20\d\d|Copyright|IIT\s+[A-Z]+|IISc|END OF (?:THE )?QUESTION PAPER|Space for Rough Work|General Instructions|Paper[- ]specific instructions|Multiple Choice Question|Multiple Select Question|Numerical Answer Type)/i.test(s)) {
+        if (/^(?:Page\s+\d+(?:\s+of\s+\d+)?|Organizing Institute\s*:.*|GATE\s+20\d\d\b.*|Copyright\s+.*|IIT\s+[A-Za-z ]+$|IISc\s+Bengaluru$|END OF (?:THE )?QUESTION PAPER|Space for Rough Work)$/i.test(s)) {
           return true;
         }
-        if (/^(?:Question\s+Type\s*:|Marks\s+for\s+correct\s+answer|Negative\s+Marks|Time\s+Left\s*:|Sections?$|Choose\s+a\s+Question|Q\.?\s*No\.?\s+(?:Section|Type|Key|Marks)|Answer\s+Key\s+for)/i.test(s)) {
+        if ((yTop < pageHeight * 0.055 || yTop > pageHeight * 0.955) && /(?:GATE|Page|IIT|IISc|http|www\.|Copyright)/i.test(s)) {
           return true;
         }
-        if (/^(?:MCQ|MSQ|NAT)\s+(?:GA|CH|CS|EC|EE|ME|CE|IN|PI|BT|AE|CY|MA|PH|XL)\s+[A-D0-9.\-–—:;,\s]+$/i.test(s)) {
+        if (/^(?:MCQ|MSQ|NAT)\s+(?:GA|CS|DA|EC|EE|ME|CE|CH|IN|AE|BT|CY|MA|PH|PI|XE|XL)\s+[A-D0-9.\-–—:;,\s]+$/i.test(s)) {
           return true;
         }
         return false;
+      }
+
+      function detectSectionHeader(lineText, yTop, pageHeight) {
+        if (/^(?:Section\s*[:\-]?\s*)?General Aptitude(?:\s*\(GA\))?\s*$/i.test(lineText) ||
+            /^GA\s*[:\-]\s*General Aptitude/i.test(lineText)) {
+          return { sec: 'GA', subj: null };
+        }
+
+        // e.g., "Computer Science and Information Technology (CS)" or "CS: Computer Science..."
+        const codeParenMatch = lineText.match(/^([A-Z][A-Za-z &,\-]+?)\s*\(([A-Z]{2})\)\s*$/);
+        if (codeParenMatch && GATE_SUBJECT_CODES[codeParenMatch[2]]) {
+          return { sec: 'SUB', subj: `${codeParenMatch[1].trim()} (${codeParenMatch[2]})` };
+        }
+        const codePrefixMatch = lineText.match(/^([A-Z]{2})\s*[:\-]\s*([A-Z][A-Za-z &,\-]+)$/);
+        if (codePrefixMatch && GATE_SUBJECT_CODES[codePrefixMatch[1]] && yTop < pageHeight * 0.25) {
+          return { sec: 'SUB', subj: `${codePrefixMatch[2].trim()} (${codePrefixMatch[1]})` };
+        }
+        if (/^(?:Technical\s+Section|Core\s+Subject|Section\s*[:\-]\s*Subject)/i.test(lineText)) {
+          return { sec: 'SUB', subj: null };
+        }
+        return null;
       }
 
       function isValidQuestionItem(item) {
@@ -1115,14 +1262,68 @@
         const hasOpts = Object.keys(item.optionsMap).length >= 2;
 
         if (item.paperNum < 1 || item.paperNum > 100) return false;
-        if (stemStr.length < 4 && !hasOpts) return false;
+        if (stemStr.length < 3 && !hasOpts) return false;
         if (/^(?:You have (?:NOT )?(?:visited|answered)|This will (?:also )?be evaluated|Marked for Review|Version\s+\d+|Key\s+Marks|Marks\s+to\s+All)/i.test(joined)) {
           return false;
         }
-        if (/^(?:GA|CH|CS|EC|EE|ME|CE|IN)\s+\d{1,2}\s+(?:MCQ|MSQ|NAT)\b/i.test(joined)) {
+        if (/^(?:GA|CS|DA|EC|EE|ME|CE|CH|IN)\s+\d{1,2}\s+(?:MCQ|MSQ|NAT)\b/i.test(joined)) {
           return false;
         }
         return true;
+      }
+
+      function buildOrderedLines(textItems, pageWidth, pageHeight) {
+        const items = textItems
+          .map((it) => ({
+            str: it.str.trim(),
+            x: it.transform[4],
+            w: it.width || (it.str.length * 5),
+            yTop: pageHeight - it.transform[5]
+          }))
+          .filter((it) => it.str.length > 0);
+
+        // Detect 2-column layout (significant text on left <46% and right >52%, sparse gutter 46%-52%)
+        const leftCount = items.filter((it) => it.x + it.w < pageWidth * 0.47).length;
+        const rightCount = items.filter((it) => it.x > pageWidth * 0.52).length;
+        const gutterCross = items.filter((it) => it.x < pageWidth * 0.46 && (it.x + it.w) > pageWidth * 0.54).length;
+        const isTwoCol = leftCount >= 12 && rightCount >= 12 && gutterCross <= 3;
+
+        const groupByY = (subset, colTag, colX1, colX2) => {
+          const lines = [];
+          for (const item of subset) {
+            let line = lines.find((l) => Math.abs(l.yTop - item.yTop) < 5.5);
+            if (!line) {
+              line = {
+                yTop: item.yTop,
+                minX: item.x,
+                maxX: item.x + item.w,
+                colTag,
+                colX1,
+                colX2,
+                items: []
+              };
+              lines.push(line);
+            } else {
+              line.minX = Math.min(line.minX, item.x);
+              line.maxX = Math.max(line.maxX, item.x + item.w);
+            }
+            line.items.push(item);
+          }
+          lines.sort((a, b) => a.yTop - b.yTop);
+          lines.forEach((l) => l.items.sort((a, b) => a.x - b.x));
+          return lines;
+        };
+
+        if (isTwoCol) {
+          const mid = pageWidth * 0.495;
+          const leftItems = items.filter((it) => (it.x + it.w * 0.3) < mid);
+          const rightItems = items.filter((it) => (it.x + it.w * 0.3) >= mid);
+          return [
+            ...groupByY(leftItems, 'L', pageWidth * 0.03, pageWidth * 0.495),
+            ...groupByY(rightItems, 'R', pageWidth * 0.505, pageWidth * 0.97)
+          ];
+        }
+        return groupByY(items, 'F', pageWidth * 0.04, pageWidth * 0.96);
       }
 
       const pageGeometryMap = {};
@@ -1137,102 +1338,140 @@
         const textContent = await page.getTextContent();
 
         const rawPageStr = textContent.items.map((it) => it.str).join(' ');
-        if (/(?:Answer\s*Keys?\s*(?:and\s*Marks)?|GATE\s*20\d\d\s*-\s*Answer\s*Key)/i.test(rawPageStr) && extracted.length >= 25) {
+        if (/(?:Answer\s*Keys?\s*(?:and\s*Marks)?|GATE\s*20\d\d\s*[-:]\s*Answer\s*Key)/i.test(rawPageStr) && extracted.length >= 20) {
           inAnswerKeyAppendix = true;
         }
         if (inAnswerKeyAppendix) continue;
 
         const highCanvasForBorders = await renderHighResPageCanvas(p);
         const geom = highCanvasForBorders
-          ? detectPageBordersAndSeparators(highCanvasForBorders, viewport.width, viewport.height)
+          ? detectPageBorders(highCanvasForBorders, viewport.width, viewport.height)
           : { hLines: [] };
         pageGeometryMap[p] = { width: viewport.width, height: viewport.height, ...geom };
 
-        const subjMatch = rawPageStr.match(/([A-Z][A-Za-z &]+?\([A-Z]{2}\))/);
-        if (subjMatch && !/General Aptitude/i.test(subjMatch[1])) {
-          detectedSubject = subjMatch[1].trim();
-        }
-
-        const lineMap = [];
-        for (const item of textContent.items) {
-          const str = item.str.trim();
-          if (!str) continue;
-          const x = item.transform[4];
-          const w = item.width || (str.length * 5);
-          const yTop = viewport.height - item.transform[5];
-          let line = lineMap.find((l) => Math.abs(l.yTop - yTop) < 5);
-          if (!line) {
-            line = { yTop, minX: x, maxX: x + w, items: [] };
-            lineMap.push(line);
+        if (!detectedSubject) {
+          const subjMatch = rawPageStr.match(/([A-Z][A-Za-z &]+?)\s*\(([A-Z]{2})\)/);
+          if (subjMatch && GATE_SUBJECT_CODES[subjMatch[2]] && !/General Aptitude/i.test(subjMatch[1])) {
+            detectedSubject = `${subjMatch[1].trim()} (${subjMatch[2]})`;
           } else {
-            line.minX = Math.min(line.minX, x);
-            line.maxX = Math.max(line.maxX, x + w);
+            const byCode = detectSubjectFromTitle(rawPageStr);
+            if (byCode) detectedSubject = byCode;
           }
-          line.items.push({ x, w, str });
         }
-        lineMap.sort((a, b) => a.yTop - b.yTop);
 
-        for (const line of lineMap) {
-          line.items.sort((a, b) => a.x - b.x);
+        const orderedLines = buildOrderedLines(textContent.items, viewport.width, viewport.height);
+
+        for (const line of orderedLines) {
           const lineText = line.items.map((i) => i.str).join(' ').replace(/\s+/g, ' ').trim();
 
-          if (isAnswerKeyOrNoiseLine(lineText, line.yTop, viewport.height)) {
+          if (isNoiseLine(lineText, line.yTop, viewport.height)) {
             continue;
           }
 
-          if (/^General Aptitude/i.test(lineText)) {
-            currentSectionMode = 'GA';
-            continue;
-          }
-          if (/\([A-Z]{2}\)\s*$/i.test(lineText) && !/General Aptitude/i.test(lineText) && line.yTop < viewport.height * 0.16) {
-            currentSectionMode = 'SUB';
+          // Check explicit section header BEFORE question matching
+          const secHeader = detectSectionHeader(lineText, line.yTop, viewport.height);
+          if (secHeader) {
+            currentSectionMode = secHeader.sec;
+            if (secHeader.sec === 'GA') sawGAHeader = true;
+            if (secHeader.sec === 'SUB') {
+              sawSubHeader = true;
+              if (secHeader.subj) detectedSubject = secHeader.subj;
+            }
             continue;
           }
 
+          // Check GATE mark-range instruction line BEFORE question matching
+          // (so "Q.1 - Q.5 Carry ONE mark Each" is NEVER misparsed as Question 1)
           const mRule = lineText.match(markRuleRegex);
           if (mRule) {
             const rStart = parseInt(mRule[1], 10);
             const rEnd = parseInt(mRule[2], 10);
             const mVal = /TWO|2/i.test(mRule[3]) ? 2 : 1;
             currentSectionMarks = mVal;
-            if (mVal === 1) detectedOneMarkRanges.push([rStart, rEnd]);
-            else detectedTwoMarkRanges.push([rStart, rEnd]);
-            if (rEnd - rStart === 4 && rStart === 1) { gaStartNum = 1; gaEndNum = 10; }
-            if (rStart === 56 && rEnd === 65) { gaStartNum = 56; gaEndNum = 65; }
+
+            if (rStart === 1 && rEnd <= 10) {
+              currentSectionMode = 'GA';
+              sawGAHeader = true;
+            } else if (rStart === 11 || (rStart === 1 && rEnd >= 20) || rStart === 26 || rStart === 36) {
+              currentSectionMode = 'SUB';
+              sawSubHeader = true;
+              if (rStart === 1 && rEnd >= 20) sawSeparateSubNumbering = true;
+            } else if (rStart === 56 && rEnd === 65) {
+              currentSectionMode = 'GA';
+              sawGAHeader = true;
+            }
+            markRulesBySection[currentSectionMode].push([rStart, rEnd, mVal]);
             continue;
           }
 
-          const qMatch = lineText.match(qStartRegex);
-          if (qMatch) {
+          const sHeadingMatch = lineText.match(singleSectionMarkHeading);
+          if (sHeadingMatch) {
+            currentSectionMarks = /TWO|2/i.test(sHeadingMatch[1]) ? 2 : 1;
+            continue;
+          }
+
+          if (/^Carry\s+(?:ONE|TWO|1|2)\s+marks?\s+each\.?$/i.test(lineText)) {
+            currentSectionMarks = /TWO|2/i.test(lineText) ? 2 : 1;
+            continue;
+          }
+
+          // Match question header
+          const qMatch = lineText.match(qStartExplicitRegex);
+          if (qMatch && !/^(?:Q\.?\s*\d+\s*[-–to]+\s*Q?\.?\s*\d+)/i.test(lineText)) {
             const qNum = parseInt(qMatch[1], 10);
             if (qNum >= 1 && qNum <= 100) {
+              // Detect restart of numbering from 1 after GA (Q.1..10 -> Core Q.1..55)
+              if (currentQ && qNum === 1 && currentQ.paperNum >= 5 && currentSectionMode === 'GA') {
+                currentSectionMode = 'SUB';
+                sawSubHeader = true;
+                sawSeparateSubNumbering = true;
+              } else if (currentQ && qNum === 11 && currentSectionMode === 'GA' && !sawSeparateSubNumbering) {
+                currentSectionMode = 'SUB';
+                sawSubHeader = true;
+              }
+
               if (currentQ) {
-                if (currentQ.pageNum === p) currentQ.endY = line.yTop - 5;
-                if (currentQ.optionsBounds && currentQ.optionsBounds.page === p) {
-                  currentQ.optionsBounds.y2 = Math.min(currentQ.optionsBounds.y2, line.yTop - 5);
+                if (currentQ.pageNum === p && currentQ.colTag === line.colTag) {
+                  currentQ.endY = Math.max(currentQ.startY + 25, line.yTop - 10);
+                }
+                if (currentQ.optionsBounds && currentQ.optionsBounds.page === p && currentQ.optionsBounds.colTag === line.colTag) {
+                  currentQ.optionsBounds.y2 = Math.min(currentQ.optionsBounds.y2, line.yTop - 10);
                 }
                 if (isValidQuestionItem(currentQ)) extracted.push(currentQ);
               }
+
               currentQ = {
                 paperNum: qNum,
                 pageNum: p,
+                colTag: line.colTag,
+                colX1: line.colX1,
+                colX2: line.colX2,
                 pageWidth: viewport.width,
                 pageHeight: viewport.height,
-                startY: Math.max(20, line.yTop - 8),
-                endY: viewport.height * 0.93,
+                startY: Math.max(16, line.yTop - 16),
+                endY: viewport.height * 0.94,
                 detectedSection: currentSectionMode,
                 detectedMarks: currentSectionMarks,
+                explicitMarks: null,
+                explicitType: null,
                 textLines: qMatch[2] ? [qMatch[2]] : [],
                 optionsMap: {},
                 optionsBounds: null,
                 activeOpt: null
               };
+
+              // Check inline type/mark tags on the Q header line itself
+              checkInlineTags(lineText, currentQ);
               continue;
             }
           }
 
           if (!currentQ) continue;
 
+          // Check inline type/mark tags (e.g., "[2 Marks]", "Question Type : MSQ", "[NAT]")
+          checkInlineTags(lineText, currentQ);
+
+          // Detect options (A)-(D)
           const optTokens = line.items.filter((it) => /^\([A-D]\)$/.test(it.str));
           if (optTokens.length >= 1) {
             optTokens.forEach((tok, tIdx) => {
@@ -1242,20 +1481,21 @@
               currentQ.optionsMap[ltr] = optTextItems.map((it) => it.str).join(' ').trim();
               currentQ.activeOpt = ltr;
             });
-            if (!currentQ.firstOptY && currentQ.pageNum === p) {
-              currentQ.firstOptY = line.yTop - 6;
+            if (!currentQ.firstOptY && currentQ.pageNum === p && currentQ.colTag === line.colTag) {
+              currentQ.firstOptY = line.yTop - 14;
             }
             if (!currentQ.optionsBounds) {
               currentQ.optionsBounds = {
                 page: p,
-                x1: line.minX,
-                x2: viewport.width * 0.94,
-                y1: Math.max(20, line.yTop - 8),
-                y2: line.yTop + 26
+                colTag: line.colTag,
+                x1: Math.max(line.colX1, line.minX - 6),
+                x2: line.colX2,
+                y1: Math.max(16, line.yTop - 15),
+                y2: line.yTop + 20
               };
-            } else if (currentQ.optionsBounds.page === p) {
-              currentQ.optionsBounds.x1 = Math.min(currentQ.optionsBounds.x1, line.minX);
-              currentQ.optionsBounds.y2 = Math.max(currentQ.optionsBounds.y2, line.yTop + 26);
+            } else if (currentQ.optionsBounds.page === p && currentQ.optionsBounds.colTag === line.colTag) {
+              currentQ.optionsBounds.x1 = Math.min(currentQ.optionsBounds.x1, Math.max(line.colX1, line.minX - 6));
+              currentQ.optionsBounds.y2 = Math.max(currentQ.optionsBounds.y2, line.yTop + 20);
             }
             continue;
           }
@@ -1265,27 +1505,28 @@
             const ltr = singleOptMatch[1];
             currentQ.activeOpt = ltr;
             currentQ.optionsMap[ltr] = singleOptMatch[2].trim();
-            if (!currentQ.firstOptY && currentQ.pageNum === p) {
-              currentQ.firstOptY = line.yTop - 6;
+            if (!currentQ.firstOptY && currentQ.pageNum === p && currentQ.colTag === line.colTag) {
+              currentQ.firstOptY = line.yTop - 14;
             }
             if (!currentQ.optionsBounds) {
               currentQ.optionsBounds = {
                 page: p,
-                x1: line.minX,
-                x2: viewport.width * 0.94,
-                y1: Math.max(20, line.yTop - 8),
-                y2: line.yTop + 28
+                colTag: line.colTag,
+                x1: Math.max(line.colX1, line.minX - 6),
+                x2: line.colX2,
+                y1: Math.max(16, line.yTop - 15),
+                y2: line.yTop + 22
               };
-            } else if (currentQ.optionsBounds.page === p) {
-              currentQ.optionsBounds.x1 = Math.min(currentQ.optionsBounds.x1, line.minX);
-              currentQ.optionsBounds.y2 = Math.max(currentQ.optionsBounds.y2, line.yTop + 28);
+            } else if (currentQ.optionsBounds.page === p && currentQ.optionsBounds.colTag === line.colTag) {
+              currentQ.optionsBounds.x1 = Math.min(currentQ.optionsBounds.x1, Math.max(line.colX1, line.minX - 6));
+              currentQ.optionsBounds.y2 = Math.max(currentQ.optionsBounds.y2, line.yTop + 22);
             }
             continue;
           }
 
           if (currentQ.activeOpt) {
             currentQ.optionsMap[currentQ.activeOpt] = (currentQ.optionsMap[currentQ.activeOpt] + ' ' + lineText).trim();
-            if (currentQ.optionsBounds && currentQ.optionsBounds.page === p) {
+            if (currentQ.optionsBounds && currentQ.optionsBounds.page === p && currentQ.optionsBounds.colTag === line.colTag) {
               currentQ.optionsBounds.y2 = Math.max(currentQ.optionsBounds.y2, line.yTop + 14);
             }
           } else {
@@ -1294,7 +1535,7 @@
         }
 
         if (currentQ && currentQ.pageNum === p) {
-          currentQ.endY = viewport.height * 0.93;
+          currentQ.endY = viewport.height * 0.94;
           if (currentQ.optionsBounds && currentQ.optionsBounds.page === p) {
             currentQ.optionsBounds.y2 = Math.min(currentQ.endY, currentQ.optionsBounds.y2 + 12);
           }
@@ -1303,79 +1544,94 @@
 
       if (currentQ && isValidQuestionItem(currentQ)) extracted.push(currentQ);
 
-      const byQNum = new Map();
+      function checkInlineTags(txt, qObj) {
+        const mTag = txt.match(/(?:\[|\(|\bMarks?\s*[:\-]\s*)(1|2)\s*Marks?(?:\]|\)|\b)/i);
+        if (mTag) qObj.explicitMarks = parseInt(mTag[1], 10);
+        const tTag = txt.match(/(?:\[|\(|Question\s*Type\s*[:\-]\s*)(MCQ|MSQ|NAT)(?:\]|\)|\b)/i);
+        if (tTag) qObj.explicitType = tTag[1].toUpperCase();
+      }
+
+      // Deduplicate ONLY exact duplicates within same section (preserving GA Q.1-10 AND Core Q.1-55)
+      const deduped = [];
+      const seenKeys = new Set();
       for (const item of extracted) {
-        if (!byQNum.has(item.paperNum)) {
-          byQNum.set(item.paperNum, item);
+        const key = `${item.detectedSection}#${item.paperNum}`;
+        if (!seenKeys.has(key)) {
+          seenKeys.add(key);
+          deduped.push(item);
         }
       }
-      const orderedItems = [...byQNum.values()].sort((a, b) => a.paperNum - b.paperNum);
+
+      // If no GA header was detected at all, check if this is a standard 65-Q continuous paper (1-10 GA, 11-65 SUB)
+      const isStandard65 = deduped.length >= 55 && deduped.length <= 66;
+      if (!sawGAHeader && !sawSubHeader && isStandard65) {
+        deduped.forEach((it) => {
+          it.detectedSection = it.paperNum <= 10 ? 'GA' : 'SUB';
+        });
+      }
 
       QUESTIONS = [];
-      const isStandard65 = orderedItems.length >= 55 && orderedItems.length <= 66;
       let gaCounter = 0;
       let subCounter = 0;
 
-      for (let i = 0; i < orderedItems.length; i++) {
-        const item = orderedItems[i];
+      for (let i = 0; i < deduped.length; i++) {
+        const item = deduped[i];
         const qNum = item.paperNum;
         const fullText = item.textLines.join('\n').trim() || `Question ${qNum}`;
 
-        let section = 'SUB';
-        if (isStandard65) {
-          if (qNum >= gaStartNum && qNum <= gaEndNum) section = 'GA';
-        } else if (item.detectedSection === 'GA') {
-          section = 'GA';
+        let section = item.detectedSection || 'SUB';
+        if (isStandard65 && !sawSeparateSubNumbering && markRulesBySection.GA.length === 0 && !sawGAHeader) {
+          section = qNum <= 10 ? 'GA' : 'SUB';
         }
 
         if (section === 'GA') gaCounter++;
         else subCounter++;
 
+        // Determine Marks with strict priority:
+        // 1. Explicit per-question tag ([1 Mark] / [2 Marks])
+        // 2. Detected range rule for that section
+        // 3. Standard GATE 65-Q pattern (GA: 1-5=1M, 6-10=2M; SUB: 1-25=1M, 26-55=2M)
+        // 4. Active section mark state
         let marks = item.detectedMarks || 1;
-        const in1M = detectedOneMarkRanges.some(([s, e]) => qNum >= s && qNum <= e);
-        const in2M = detectedTwoMarkRanges.some(([s, e]) => qNum >= s && qNum <= e);
-        if (in1M) marks = 1;
-        else if (in2M) marks = 2;
-        else if (isStandard65) {
-          if (section === 'GA') marks = gaCounter <= 5 ? 1 : 2;
-          else marks = subCounter <= 25 ? 1 : 2;
+        if (item.explicitMarks) {
+          marks = item.explicitMarks;
+        } else {
+          const secRules = markRulesBySection[section] || [];
+          const matchedRule = secRules.find(([s, e]) => qNum >= s && qNum <= e);
+          if (matchedRule) {
+            marks = matchedRule[2];
+          } else if (isStandard65) {
+            if (section === 'GA') marks = gaCounter <= 5 ? 1 : 2;
+            else marks = subCounter <= 25 ? 1 : 2;
+          }
         }
 
+        // Determine Question Type (MCQ / MSQ / NAT) accurately
         const hasOptions = Object.keys(item.optionsMap).length >= 2;
-        const isMSQ = hasOptions && (
-          /\bMSQ\b|\bMultiple Select\b|\bis\/are\b|\bstatement\(s\)\b|\boption\(s\)\b|\bapplication\(s\)\b|\bcondition\(s\)\b|\bdoes\/do\b/i.test(fullText)
-        );
-        const isNAT = !hasOptions || (
-          /\bNAT\b|\bNumerical Answer\b|rounded off|nearest integer|decimal place/i.test(fullText) && !hasOptions
-        );
-
         let qType = 'MCQ';
-        if (isNAT) qType = 'NAT';
-        else if (isMSQ) qType = 'MSQ';
+        if (item.explicitType) {
+          qType = item.explicitType;
+        } else if (!hasOptions) {
+          qType = 'NAT';
+        } else if (/\bMSQ\b|\bMultiple Select\b|one or more than one|more than one option|select all that apply/i.test(fullText)) {
+          qType = 'MSQ';
+        }
 
         const neg = qType === 'MCQ' ? (marks === 1 ? 1 / 3 : 2 / 3) : 0;
 
+        // Crop Question Stem from Page Canvas
         const pageCanvas = await renderHighResPageCanvas(item.pageNum);
         const geom = pageGeometryMap[item.pageNum] || { hLines: [] };
 
-        let cropX1 = item.pageWidth * 0.05;
-        let cropX2 = item.pageWidth * 0.95;
-        let cropY1 = item.startY;
-        let cropY2 = item.firstOptY ? Math.max(item.startY + 40, item.firstOptY) : item.endY;
-
-        const topBorder = geom.hLines
-          .filter((l) => l.yPdf <= item.startY + 12 && item.startY - l.yPdf < 45)
-          .sort((a, b) => b.yPdf - a.yPdf)[0];
-        if (topBorder) {
-          cropY1 = Math.max(cropY1, topBorder.yPdf + 2);
-          cropX1 = Math.max(cropX1, topBorder.x1Pdf + 2);
-          cropX2 = Math.min(cropX2, topBorder.x2Pdf - 2);
-        }
+        let cropX1 = item.colX1;
+        let cropX2 = item.colX2;
+        const cropY1 = item.startY;
+        let cropY2 = item.firstOptY ? Math.max(item.startY + 36, item.firstOptY) : item.endY;
 
         const botBorder = geom.hLines
-          .filter((l) => l.yPdf >= cropY2 - 8 && l.yPdf - cropY2 < 45)
+          .filter((l) => l.yPdf >= cropY2 - 8 && l.yPdf - cropY2 < 40)
           .sort((a, b) => a.yPdf - b.yPdf)[0];
-        if (botBorder) {
+        if (botBorder && !item.firstOptY) {
           cropY2 = Math.min(item.endY, botBorder.yPdf - 2);
         }
 
@@ -1400,10 +1656,10 @@
           const optPageWidth = optGeom.width || item.pageWidth;
           const optPageHeight = optGeom.height || item.pageHeight;
           const oy1 = ob.y1;
-          let oy2 = Math.max(oy1 + 48, ob.y2);
+          let oy2 = Math.max(oy1 + 44, ob.y2);
 
           const optBottomLine = optGeom.hLines
-            .filter((hl) => hl.yPdf >= oy2 - 14 && hl.yPdf - oy2 < 45)
+            .filter((hl) => hl.yPdf >= oy2 - 12 && hl.yPdf - oy2 < 36)
             .sort((a, b) => a.yPdf - b.yPdf)[0];
           if (optBottomLine) {
             oy2 = optBottomLine.yPdf - 2;
@@ -1413,9 +1669,9 @@
             optPageCanvas,
             optPageWidth,
             optPageHeight,
-            Math.max(optPageWidth * 0.05, ob.x1 - 6),
+            ob.x1,
             oy1,
-            Math.min(optPageWidth * 0.95, ob.x2),
+            ob.x2,
             oy2
           );
         }
@@ -1449,25 +1705,32 @@
             type: 'MCQ',
             marks,
             neg: marks === 1 ? 1 / 3 : 2 / 3,
-            text: `Question ${p} (Scanned Page ${p})`,
+            text: `Question ${p} (Scanned Page ${p} — Use Cropper to select individual questions)`,
             options: ['', '', '', ''],
             optionsCropUrl: null,
             pageNum: p,
             cropDataUrl: canvas ? canvas.toDataURL('image/png') : null
           });
         }
+        statusEl.textContent = `Scanned PDF (${pdfDoc.numPages} pages): Created 1 question per page. Use cropper if needed.`;
+      } else {
+        const totalM = QUESTIONS.reduce((s, q) => s + q.marks, 0);
+        statusEl.textContent = `Ready: ${QUESTIONS.length} Questions (${totalM} Marks) extracted!`;
       }
 
+      const finalSubject = detectedSubject || 'Core Subject';
       PAPER_META = {
         title: baseTitle,
-        subjectName: detectedSubject,
-        gaFirst: gaStartNum === 1,
+        subjectName: finalSubject,
+        gaFirst: true,
         hasGA: QUESTIONS.some((q) => q.section === 'GA'),
         totalMarks: QUESTIONS.reduce((s, q) => s + q.marks, 0)
       };
 
-      document.getElementById('cfg-paper-title').value = `${baseTitle} — ${detectedSubject}`;
-      statusEl.textContent = `Ready: ${QUESTIONS.length} valid Qs (${PAPER_META.totalMarks} Marks) converted!`;
+      document.getElementById('cfg-subject-name').value = finalSubject;
+      document.getElementById('cfg-paper-title').value = finalSubject !== 'Core Subject' && !baseTitle.includes(finalSubject)
+        ? `${baseTitle} — ${finalSubject}`
+        : baseTitle;
     }
 
     // =========================================================================
@@ -1662,7 +1925,7 @@
             <div class="flex flex-wrap items-center justify-between gap-2 mb-1.5">
               <div class="flex items-center gap-2">
                 <span class="px-2 py-0.5 bg-[#0b2545] text-white text-[11px] font-bold rounded-sm">Q.${q.paperNum}</span>
-                <span class="text-[11px] font-bold text-gray-600">${q.section === 'GA' ? 'GA' : 'Subject'} #${q.secNum} &bull; Page ${q.pageNum}</span>
+                <span class="text-[11px] font-bold text-gray-600">${q.section === 'GA' ? 'General Aptitude' : escapeHtmlText(PAPER_META.subjectName)} #${q.secNum} &bull; Page ${q.pageNum}</span>
               </div>
               <div class="flex items-center gap-1.5 text-[11px]" onclick="event.stopPropagation()">
                 <select onchange="updateQuestionSection(${idx}, this.value)" class="border border-gray-300 px-1.5 py-0.5 rounded-sm bg-white font-bold">
@@ -1739,6 +2002,7 @@
       document.getElementById('sci-calc-modal').classList.add('hidden');
       closeModal('modal-submit-confirm');
       closeModal('modal-question-paper');
+      closeModal('modal-instructions');
       goToScreen('screen-converter');
     }
 
@@ -1748,7 +2012,9 @@
 
     function launchConvertedCBT() {
       if (QUESTIONS.length === 0) return;
-      const paperTitle = document.getElementById('cfg-paper-title').value.trim() || 'Converted Practice Paper';
+      const paperTitle = document.getElementById('cfg-paper-title').value.trim() || 'GATE Practice Paper';
+      const subjectName = document.getElementById('cfg-subject-name').value.trim() || PAPER_META.subjectName || 'Core Subject';
+      PAPER_META.subjectName = subjectName;
       const durMins = Math.max(5, parseInt(document.getElementById('cfg-duration').value || '180', 10));
 
       examState = QUESTIONS.map((q) => ({
@@ -1758,10 +2024,10 @@
 
       syncCandidateDisplay();
 
-      document.getElementById('login-subject-label').textContent = paperTitle;
-      document.getElementById('exam-top-paper-title').textContent = `${paperTitle} — CBT Mock Test`;
+      document.getElementById('login-subject-label').textContent = subjectName;
+      document.getElementById('exam-top-paper-title').textContent = paperTitle;
       document.getElementById('exam-pill-title').textContent = paperTitle;
-      document.getElementById('tab-SUB-label').textContent = PAPER_META.subjectName || 'Subject-Specific Section';
+      document.getElementById('tab-SUB-label').textContent = subjectName;
       document.getElementById('inst-duration').textContent = durMins;
 
       const gaQs = QUESTIONS.filter((q) => q.section === 'GA');
@@ -1770,7 +2036,12 @@
       const ga2M = gaQs.filter((q) => q.marks === 2).length;
       const sub1M = subQs.filter((q) => q.marks === 1).length;
       const sub2M = subQs.filter((q) => q.marks === 2).length;
-      const totalMarks = QUESTIONS.reduce((sum, q) => sum + q.marks, 0);
+      const total1M = ga1M + sub1M;
+      const total2M = ga2M + sub2M;
+      const totalMarks = total1M + 2 * total2M;
+
+      document.getElementById('tab-GA-count').textContent = `(${gaQs.length})`;
+      document.getElementById('tab-SUB-count').textContent = `(${subQs.length})`;
 
       document.getElementById('paper-spec-summary').innerHTML =
         `This question paper (<strong>${escapeHtmlText(paperTitle)}</strong>) has <strong>${QUESTIONS.length} questions</strong> for a total of <strong>${totalMarks} marks</strong> and a duration of <strong>${durMins} minutes</strong>.`;
@@ -1785,12 +2056,21 @@
             <td class="border border-black px-4 py-1.5 text-center font-bold">${ga1M + 2 * ga2M}</td>
           </tr>`);
       }
+      if (subQs.length > 0) {
+        specRows.push(`
+          <tr>
+            <td class="border border-black px-4 py-1.5">${escapeHtmlText(subjectName)}</td>
+            <td class="border border-black px-4 py-1.5 text-center">${sub1M}</td>
+            <td class="border border-black px-4 py-1.5 text-center">${sub2M}</td>
+            <td class="border border-black px-4 py-1.5 text-center font-bold">${sub1M + 2 * sub2M}</td>
+          </tr>`);
+      }
       specRows.push(`
-        <tr>
-          <td class="border border-black px-4 py-1.5">${escapeHtmlText(PAPER_META.subjectName || 'Subject-specific section')}</td>
-          <td class="border border-black px-4 py-1.5 text-center">${sub1M}</td>
-          <td class="border border-black px-4 py-1.5 text-center">${sub2M}</td>
-          <td class="border border-black px-4 py-1.5 text-center font-bold">${sub1M + 2 * sub2M}</td>
+        <tr class="bg-gray-100 font-bold">
+          <td class="border border-black px-4 py-1.5">Total</td>
+          <td class="border border-black px-4 py-1.5 text-center">${total1M}</td>
+          <td class="border border-black px-4 py-1.5 text-center">${total2M}</td>
+          <td class="border border-black px-4 py-1.5 text-center">${totalMarks}</td>
         </tr>`);
       document.getElementById('paper-spec-tbody').innerHTML = specRows.join('');
 
@@ -1856,9 +2136,11 @@
       if (st.status === 'not-visited') st.status = 'not-answered';
 
       const hasGA = QUESTIONS.some((item) => item.section === 'GA');
+      const hasSUB = QUESTIONS.some((item) => item.section === 'SUB');
       const tabGA = document.getElementById('tab-GA');
       const tabSUB = document.getElementById('tab-SUB');
       tabGA.style.display = hasGA ? 'flex' : 'none';
+      tabSUB.style.display = hasSUB ? 'flex' : 'none';
 
       if (q.section === 'GA') {
         tabGA.className = 'px-3 py-1.5 text-xs font-bold rounded-t border border-b-0 border-gray-300 bg-[#2998e2] text-white flex items-center gap-1.5 cursor-pointer';
@@ -1867,7 +2149,7 @@
       } else {
         tabSUB.className = 'px-3 py-1.5 text-xs font-bold rounded-t border border-b-0 border-gray-300 bg-[#2998e2] text-white flex items-center gap-1.5 cursor-pointer';
         tabGA.className = 'px-3 py-1.5 text-xs font-bold rounded-t border border-b-0 border-gray-300 bg-white text-[#2998e2] flex items-center gap-1.5 cursor-pointer';
-        document.getElementById('palette-section-title').textContent = PAPER_META.subjectName || 'Technical / Core Subject';
+        document.getElementById('palette-section-title').textContent = PAPER_META.subjectName || 'Core Subject';
       }
 
       document.getElementById('q-type-label').textContent = q.type;
@@ -2083,17 +2365,27 @@
     }
 
     // =========================================================================
-    // 4. FINAL SUBMISSION: OFFICIAL CANDIDATE RESPONSE SHEET GENERATOR
+    // 4. MODALS & FINAL RESPONSE SHEET
     // =========================================================================
     function openModal(id) { document.getElementById(id).classList.remove('hidden'); }
     function closeModal(id) { document.getElementById(id).classList.add('hidden'); }
+
+    function openInstructionsModal() {
+      const paperInst = document.getElementById('paper-instructions-content').innerHTML;
+      const genInst = document.getElementById('general-instructions-content').innerHTML;
+      document.getElementById('modal-instructions-body').innerHTML = `
+        <div class="border-b border-gray-300 pb-4">${paperInst}</div>
+        <div class="pt-2">${genInst}</div>
+      `;
+      openModal('modal-instructions');
+    }
 
     function openQuestionPaperModal() {
       const container = document.getElementById('full-paper-container');
       container.innerHTML = QUESTIONS.map((q) => `
         <div class="border-b border-gray-300 pb-3">
           <div class="font-bold text-xs text-[#0b2545] mb-1">
-            Paper Q.${q.paperNum} (${q.type} | +${q.marks} / &minus;${q.neg === 0 ? '0' : (q.marks === 1 ? '1/3' : '2/3')})
+            ${q.section === 'GA' ? 'General Aptitude' : escapeHtmlText(PAPER_META.subjectName)} Q.${q.secNum} &bull; Paper Q.${q.paperNum} (${q.type} | +${q.marks} / &minus;${q.neg === 0 ? '0' : (q.marks === 1 ? '1/3' : '2/3')})
           </div>
           ${q.cropDataUrl
             ? `<div class="my-1.5 pdf-figure-frame"><img src="${q.cropDataUrl}" class="max-h-44" alt="Paper Q.${q.paperNum}" /></div>`
@@ -2108,9 +2400,10 @@
 
     function openSubmitConfirmModal() {
       const hasGA = QUESTIONS.some((q) => q.section === 'GA');
-      const sections = hasGA
-        ? [{ code: 'GA', name: 'General Aptitude' }, { code: 'SUB', name: PAPER_META.subjectName || 'Technical / Core Subject' }]
-        : [{ code: 'SUB', name: PAPER_META.subjectName || 'Technical / Core Subject' }];
+      const hasSUB = QUESTIONS.some((q) => q.section === 'SUB');
+      const sections = [];
+      if (hasGA) sections.push({ code: 'GA', name: 'General Aptitude' });
+      if (hasSUB) sections.push({ code: 'SUB', name: PAPER_META.subjectName || 'Core Subject' });
 
       const tbody = document.getElementById('submit-summary-tbody');
       tbody.innerHTML = sections.map((sec) => {
@@ -2138,9 +2431,10 @@
       document.getElementById('sci-calc-modal').classList.add('hidden');
       closeModal('modal-submit-confirm');
       closeModal('modal-question-paper');
+      closeModal('modal-instructions');
       goToScreen('screen-response-sheet');
 
-      const paperTitle = document.getElementById('cfg-paper-title').value.trim() || 'Converted Practice Paper';
+      const paperTitle = document.getElementById('cfg-paper-title').value.trim() || 'GATE Practice Paper';
       document.getElementById('resp-sheet-title').textContent = `${paperTitle} — Candidate Response Sheet`;
 
       const elapsed = Math.max(0, totalDurationSeconds - timerSeconds);
